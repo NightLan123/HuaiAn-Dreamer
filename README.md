@@ -63,6 +63,12 @@ every feature has passed end-to-end or empirical validation.
 limitations](docs/KNOWN_LIMITATIONS.md)
 
 ------------------------------------------------------------------------
+## Project Team
+
+| [<img src="https://github.com/NightLan123.png" width="80">](https://github.com/NightLan123) | [<img src="https://github.com/lime-j.png" width="80">](https://github.com/lime-j) |
+| :---: | :---: |
+| [NightLan123](https://github.com/NightLan123) | [Mingjia Li](https://github.com/lime-j) |
+| Founder & Lead Researcher | Project Collaborator |
 
 ## Why this project exists
 
