@@ -25,7 +25,6 @@
       this.bootstrapped = false;
       this.callLog = [];
       this.endpointFaultOverrides = {};
-      this.sessionMessagesCache = {}; // Per-session message history cache keyed by session_id
       this.modelAdapter = new global.ModelAdapter();
       this.connectionAdapter = new global.ConnectionAdapter();
       this.mockAdapter = new global.MockAdapter();
@@ -76,9 +75,15 @@
         const headers = { Accept: 'application/json' };
         if (method === 'POST') Object.assign(headers, { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfToken, 'X-App-Client-Version': this.clientVersion });
         response = await fetch(`${base}${endpoint}`, { method, credentials: 'same-origin', headers,
-          ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: controller.signal });
-        let payload, invalid = false;
-        try { payload = await response.json(); }
+          // Persona packages include sealed floats and integers above Number.MAX_SAFE_INTEGER.
+          ...(body === undefined ? {} : { body: endpoint === '/api/persona/import' && typeof body === 'string' ? body : JSON.stringify(body) }), signal: controller.signal });
+        let payload, rawPackage, invalid = false;
+        try {
+          if (method === 'GET' && endpoint.split('?')[0] === '/api/persona/export' && response.ok) {
+            rawPackage = await response.text();
+            payload = JSON.parse(rawPackage); // inspect identity only, never reserialize this copy
+          } else payload = await response.json();
+        }
         catch (err) { if (controller.signal.aborted) throw err; invalid = true; }
         const elapsed = Math.round((performance.now() - started) * 10) / 10;
         let result;
@@ -90,6 +95,7 @@
           result = E.error(endpoint, '服务已响应，但返回内容不完整或格式不正确', 'INVALID_RESPONSE', response.status);
         } else {
           result = E.live(payload, endpoint, payload.updated_at ?? null);
+          if (rawPackage !== undefined) result.rawPackage = rawPackage;
         }
         result.http_status = response.status;
         this.logCall({ endpoint, method, status: response.status, ok: result.status === 'success', elapsed_ms: elapsed,
@@ -155,26 +161,24 @@
       return this.fetchJson('/api/pmm282/history?turn_id=' + encodeURIComponent(turnId));
     }
 
-    async createSession() {
-      const env = await this.postJson('/api/session', {});
+    async createSession(personaId = '') {
+      const env = await this.postJson('/api/session', personaId ? { persona_id: personaId } : {});
       if (env.status !== 'success' || !env.data || !env.data.id) {
         return { ok: false, session_id: null, error: env.error || '创建会话失败', envelope: env };
       }
       const sid = env.data.id;
-      if (!this.sessionMessagesCache[sid]) {
-        this.sessionMessagesCache[sid] = [];
-      }
       return { ok: true, session_id: sid, envelope: env };
     }
 
-    async fetchSessionMessages(sessionId, offset = 0) {
+    async fetchSessionMessages(sessionId, offset = 0, personaId = '') {
       if (!sessionId) {
         return { ok: false, session_id: '', messages: [], error: '未指定 session_id' };
       }
-      const ep = `/api/messages?session=${encodeURIComponent(sessionId)}&offset=${Number(offset) || 0}`;
+      const ep = `/api/messages?session=${encodeURIComponent(sessionId)}&offset=${Number(offset) || 0}`
+        + (personaId ? '&persona_id=' + encodeURIComponent(personaId) : '');
       const env = await this.fetchJson(ep);
       if (env.status !== 'success' || !Array.isArray(env.data)) {
-        return { ok: false, session_id: sessionId, messages: this.sessionMessagesCache[sessionId] || [], error: env.error || '读取会话消息失败', envelope: env };
+        return { ok: false, session_id: sessionId, messages: [], error: env.error || '读取会话消息失败', envelope: env };
       }
       const msgs = env.data.map(m => ({
         id: m.id,
@@ -186,11 +190,10 @@
         turn_id: m.turn_id || null,
         raw: m
       }));
-      this.sessionMessagesCache[sessionId] = msgs;
       return { ok: true, session_id: sessionId, messages: msgs, envelope: env };
     }
 
-    async sendChatMessage(sessionId, text, clientEventId = null) {
+    async sendChatMessage(sessionId, text, clientEventId = null, personaId = '') {
       const cleanText = String(text || '').trim();
       if (!sessionId) {
         return { ok: false, error: '当前没有活动会话 ID，请先创建或选择会话' };
@@ -202,8 +205,9 @@
         session_id: sessionId,
         text: cleanText
       };
+      if (personaId) payload.persona_id = personaId;
       if (clientEventId) {
-        payload.client_event_id = String(clientEventId).slice(0, 120);
+        payload.client_event_id = String(clientEventId);
       }
       const env = await this.postJson('/api/chat', payload);
       if (env.status !== 'success' || !env.data || !env.data.job_id) {
@@ -224,6 +228,10 @@
         const jEnv = await this.fetchJson(ep, 4500);
         if (!isCurrent()) return { ok: false, status: 'observation_paused', job_id: jobId, error: '已切换角色，暂停本地任务观察；后台任务未被取消' };
         if (jEnv.status !== 'success' || !jEnv.data) {
+          if (jEnv.http_status === 404) {
+            return { ok: false, status: 'missing', job_id: jobId, envelope: jEnv,
+              error: '任务已过期或服务已重启。请核对历史，原文重试会沿用同一事件编号。' };
+          }
           if (['TIMEOUT', 'NETWORK_ERROR', 'RESPONSE_INTERRUPTED'].includes(jEnv.error_code)) {
             lastReadError = jEnv.error;
             await new Promise(r => setTimeout(r, 800));
@@ -241,7 +249,8 @@
         if (job.status === 'error' || job.status === 'failed') {
           return { ok: false, status: 'error', job_id: jobId, job, error: job.error || '后端任务执行失败', envelope: jEnv };
         }
-        await new Promise(r => setTimeout(r, 180));
+        const age = performance.now() - start;
+        await new Promise(r => setTimeout(r, age < 2000 ? 300 : age < 10000 ? 750 : 1500));
       }
       return { ok: false, status: 'timeout', job_id: jobId, error: lastReadError ? `${lastReadError}；任务仍待确认，请继续查看进度，不必重新发送。` : '后台任务仍在处理，可继续查看进度，不必重新发送。' };
     }
@@ -717,14 +726,14 @@
       const rawTraj = Array.isArray(aff2d.trajectory) ? aff2d.trajectory : [];
       const emoDetails = affRes.emotion_details || st.emotion_details || [];
 
-      const known = Boolean(fast.known && fast.valence != null && fast.arousal != null);
+      const known = fast.known === true && Number.isFinite(fast.valence) && Number.isFinite(fast.arousal);
       const valence = known ? Number(fast.valence) : null;
       const arousal = known ? Number(fast.arousal) : null;
       const dominance = fast.dominance !== null && fast.dominance !== undefined ? Number(fast.dominance) : null;
       const stress = fast.stress !== null && fast.stress !== undefined ? Number(fast.stress) : null;
       const engagement = fast.engagement !== null && fast.engagement !== undefined ? Number(fast.engagement) : null;
 
-      const moodKnown = Boolean(slow.known && slow.valence != null && slow.arousal != null);
+      const moodKnown = slow.known === true && Number.isFinite(slow.valence) && Number.isFinite(slow.arousal);
       const moodValence = moodKnown ? Number(slow.valence) : null;
       const moodArousal = moodKnown ? Number(slow.arousal) : null;
 
@@ -733,9 +742,10 @@
       const sortedCats = Array.isArray(emoDetails)
         ? [...emoDetails].sort((a, b) => Number(categoryValue(b) ?? -1) - Number(categoryValue(a) ?? -1))
         : [];
-      const topCat1 = sortedCats[0] ? (sortedCats[0].name || sortedCats[0].label_zh || sortedCats[0].label || sortedCats[0].id) : null;
-      const topCat2 = sortedCats[1] ? (sortedCats[1].name || sortedCats[1].label_zh || sortedCats[1].label || sortedCats[1].id) : null;
-
+      // An unknown category can remain in the inspector, never in a headline.
+      const [topCat1, topCat2] = sortedCats.filter(c => categoryValue(c) != null && Number(categoryValue(c)) > 0)
+        .map(c => c.name || c.label_zh || c.label || c.id);
+      
       const palette = global.deriveAffectColorPalette(valence, arousal, known);
 
       const eventsPoints = rawTraj.map((pt, idx) => ({
@@ -763,7 +773,7 @@
 
       const badge = !known
         ? '未知 · 尚无情绪观测'
-        : (topCat1 ? `${topCat1}${topCat2 ? ' · ' + topCat2 : ''}` : (valence >= 0 ? '平和 · 专注' : '内省 · 沉思'));
+        : (topCat1 ? `${topCat1}${topCat2 ? ' · ' + topCat2 : ''}` : '已记录');
 
       const headline = !known
         ? '心情还在等待观察'

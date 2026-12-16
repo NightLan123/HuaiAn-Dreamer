@@ -57,17 +57,31 @@ def bootstrap(args,root=ROOT):
         version=run_logged([python,'-c','import sys; sys.exit(0 if sys.version_info >= (3,10) else 2)'],log,env,root)
         if version:
             log.write('已有 .venv 无法使用。请关闭程序，将程序目录的 .venv 改名后重新启动；人格数据不在此目录。\n');return version
-        check=run_logged([python,'-c','import numpy, PIL, tzdata'],log,env,root)
+        # An empty environment is expected on first run. Only show a traceback
+        # when an installation failed to make the dependencies importable.
+        def missing(modules):
+            return subprocess.run([python,'-c','import '+modules],env=env,cwd=root,
+                                  stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode
+        check=missing('numpy, PIL, tzdata')
         if check:
             log.write('正在安装或修复运行依赖；这一步需要网络。\n')
             code=run_logged([python,'-m','pip','install','-r',root/'requirements.txt'],log,env,root)
             if code:return code
             code=run_logged([python,'-c','import numpy, PIL, tzdata'],log,env,root)
             if code:return code
+        desktop = os.name=='nt' and '--desktop' in args.arguments
+        if desktop and missing('pystray'):
+            log.write('正在准备 Windows 托盘组件。\n')
+            code=run_logged([python,'-m','pip','install','-r',root/'requirements-desktop.txt'],log,env,root)
+            if code:
+                log.write('未能准备托盘，继续以浏览器模式启动。\n')
+                args.arguments.remove('--desktop')
+                desktop=False
         if args.check:
             log.write('环境检查通过。\n');return 0
         pmm=getattr(args,'pmm',False)
-        log.write('正在启动独立 PMM HTTP 服务。\n' if pmm else '正在启动槐安梦客，浏览器会自动打开。保留此窗口可查看运行状态。\n')
+        if desktop:log.write('正在打开独立窗口。关闭窗口后可在系统托盘打开或退出。\n')
+        else:log.write('正在启动独立 PMM HTTP 服务。\n' if pmm else '正在启动槐安梦客，浏览器会自动打开。保留此窗口可查看运行状态。\n')
         command=[python,'-u',root/('run_pmm_service.py' if pmm else 'run.py'),*args.arguments]
         return run_logged(command,log,env,root)
     except Exception:

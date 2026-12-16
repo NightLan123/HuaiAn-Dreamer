@@ -27,6 +27,32 @@ for (const file of ['contracts/DataEnvelope.js', 'adapters/ModelAdapter.js', 'ad
   a.bootstrapped = false;
   assert.equal((await a.postJson('/api/persona/new', { name: 'synthetic' })).error_code, 'INVALID_RESPONSE');
   assert.deepEqual(requests, ['GET']); // no mutation after a failed handshake
+  // Exercise the actual management UI and HTTP adapter, not a reimplementation
+  // of the conversion. A numeric value larger than JS safe integers is intentional.
+  const raw = '{"format":"persona-package/2.3","profile":{"id":"one","name":"Test"},"p":[0.0,1.0,963457531096233461]}';
+  let uploaded, blob;
+  const role = {id:'one', name:'Test', personas_catalog:[]};
+  const services = {adapter:a, profile:()=>role, context:()=>({}), isCurrent:()=>true, guard:()=>true,
+    setBusy:()=>{}, changed:async()=>true};
+  c.document={querySelector:()=>({dataset:{personaManager:'one'}}),getElementById:id=>id==='managerPersonaScope'?{value:'continuity'}:null,
+    createElement:()=>({click(){},remove(){}}), body:{appendChild(){}}};
+  c.Blob=Blob; c.URL={createObjectURL:b=>{blob=b;return 'test';},revokeObjectURL:()=>{}};
+  c.confirm=()=>true;
+  a.bootstrapped=true; a.csrfToken='test'; a.clientVersion='2.8.3-dev';
+  c.fetch=async (url,options)=>{
+    if (options.method==='GET') return new Response(raw);
+    uploaded=options.body;
+    return new Response('{"ok":true}');
+  };
+  await c.PersonaManager.click({closest:()=>({hasAttribute:key=>key==='data-persona-export'})},services);
+  assert.equal(await blob.text(),raw);
+  await c.PersonaManager.change({id:'managerPersonaFile',files:[blob]},services);
+  assert.equal(uploaded,raw);
+  assert.notEqual(JSON.stringify(JSON.parse(raw)),uploaded);
+  assert(!JSON.stringify(a.callLog).includes('963457531096233461'));
+  c.fetch=async()=>new Response('{"error":"gone"}',{status:404});
+  assert.equal((await a.pollJobUntilDone('missing')).status,'missing');
+  console.log('PASS: raw package roundtrip including large integer and float types, job expiry');
   let active = 0, peak = 0;
   a.bootstrap = async () => c.DataEnvelopeFactory.live({ csrf: 'synthetic' }, '/api/bootstrap');
   a.fetchJson = async ep => {
@@ -42,7 +68,7 @@ for (const file of ['contracts/DataEnvelope.js', 'adapters/ModelAdapter.js', 'ad
   assert.equal(r.envelopes, null); assert.equal(r.backend_reachable, true);
   const html = c.PersonaManager.render({ characterProfile: { data: { id: 'a', name: '<script>', personas_catalog: [{ id: 'a', name: '<script>' }, { id: 'b', name: 'B' }], personas_trash: [{ id: 'c', name: 'C' }] } } });
   assert(!html.includes('<script>')); assert(html.includes('data-persona-restore="c"'));
-  assert(html.includes('data-persona-archive="a" disabled')); assert(html.includes('managerPersonaFile'));
+  assert(!html.includes('data-persona-archive="a"')); assert(html.includes('data-persona-archive="b"')); assert(html.includes('managerPersonaFile'));
   const page = fs.readFileSync(path.join(root, 'ui-shell/index.html'), 'utf8');
   assert(page.indexOf('PersonaManager.js') < page.indexOf('phase20Controller.js'));
   console.log('PASS: response classification, body deadline, handshake write guard, bounded reads, role manager rendering and script wiring');

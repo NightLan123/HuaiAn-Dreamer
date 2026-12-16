@@ -1,5 +1,6 @@
 """PMM B task adapter: separate call, budget and result from event model A."""
 from __future__ import annotations
+from .prompt_compiler import prompt_json
 import copy,time
 from .common import dumps
 from .api_pmm import BudgetedProvider
@@ -78,7 +79,7 @@ class Negotiator:
             return None
         record_start=len(records)
         value=validated_call(self.provider,[{'role':'system','content':POLICY_PROMPT},
-            {'role':'user','content':dumps(request)}],check,records,field_repair=repair_fields,share_output_budget=True)
+            {'role':'user','content':prompt_json(request)}],check,records,field_repair=repair_fields,share_output_budget=True)
         discussion=resolve(value)
         discussion.update(discussion_mode='local_plus_B',b_called=True,b_status='completed')
         trace={'status':'ok','executed':True,'role':'B','attempts':len(records)-record_start,'provider':self.connection['provider'],'model':self.connection['model'],

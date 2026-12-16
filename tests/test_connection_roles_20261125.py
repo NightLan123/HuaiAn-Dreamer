@@ -43,7 +43,7 @@ class ConnectionAndRoles(unittest.TestCase):
             self.assertIsInstance(self.request('/api/ui3/overview'), dict)
 
     def test_job_observation_does_not_wait_for_business_read_lock(self):
-        self.app.jobs['synthetic'] = {'id': 'synthetic', 'status': 'running', 'phase': 'synthetic'}
+        self.app.jobs['synthetic'] = {'id': 'synthetic', 'status': 'running', 'phase': 'synthetic', 'persona_id': self.app.subjects.catalog['active']}
         try:
             with self.app.job_lock:
                 self.assertEqual(self.request('/api/jobs/synthetic')['status'], 'running')

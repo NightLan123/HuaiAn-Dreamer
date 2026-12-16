@@ -123,6 +123,55 @@ def export_continuity(engine):
             'contents':'同一主体的人格证据、原始语言样本、情绪/心境、表达欲、关系、含私密原文的记忆与对象模型、待训练样本、可选核心/Adapter；不含 API 连接、密钥或完整会话表。'}
 
 
+def _recover_package_numbers(meta):
+    """Restore float type loss in older JS exports only if the original seal matches.
+
+    Never reseal, modify the source object, infer rounded integers, or skip a
+    validation step. A mismatch falls through to normal rejection.
+    """
+    from .expression_drive import seal_model
+    from .affect_response import seal
+
+    def floats(x):
+        if type(x) is int and abs(x) <= 2**53-1:
+            return float(x)
+        if isinstance(x, list):
+            return [floats(i) for i in x]
+        if isinstance(x, dict):
+            return {k:floats(v) for k,v in x.items()}
+        return x
+
+    def recover(model, sealer, affect=False):
+        if not isinstance(model,dict) or not isinstance(model.get('sha256'),str):
+            return model
+        original=model['sha256']
+        if sealer(model)['sha256']==original or 'parameters' not in model:
+            return model
+        candidate={**model,'parameters':floats(model['parameters'])}
+        if affect and 'kappa_n' in model:
+            candidate['kappa_n']=floats(model['kappa_n'])
+        if sealer(candidate)['sha256']==original:
+            return candidate
+        origin=model.get('origin')
+        legacy=origin.get('legacy_parameters') if isinstance(origin,dict) else None
+        if affect and isinstance(legacy,dict):
+            # Float fields of the migration seed. Label durations are integers.
+            keys=('baseline','emotion_tau_seconds','mood_tau_seconds','reactivity','sensitivity_interval')
+            restored={k:floats(v) if k in keys else v for k,v in legacy.items()}
+            candidate['origin']={**origin,'legacy_parameters':restored}
+            if sealer(candidate)['sha256']==original:
+                return candidate
+        return model
+
+    drive=meta.get('pmm283_expression_drive')
+    if isinstance(drive,dict) and 'model' in drive:
+        meta['pmm283_expression_drive']={**drive,'model':recover(drive['model'],seal_model)}
+    catalog=meta.get('pmm281_affect_models')
+    if isinstance(catalog,dict) and isinstance(catalog.get('versions'),dict):
+        versions={k:recover(v,seal,True) for k,v in catalog['versions'].items()}
+        meta['pmm281_affect_models']={**catalog,'versions':versions}
+
+
 def validate_pack(pack):
     if not isinstance(pack,dict) or pack.get('format') not in COMPATIBLE_FORMATS:raise ValueError('需要 v2.0 / v2.1 / v2.3 连续人格包')
     if pack['format'] in ('persona-package/2.1',FORMAT) and pack.get('psychology_contract')!=CONTRACT:raise ValueError('人格包字段注册表不匹配')
@@ -151,7 +200,9 @@ def validate_pack(pack):
     from .memory_lifecycle import validate_memory_state
     validate_memory_state(memory)
     meta.update(memory_pending=memory.get('pending',[]),memory_traces=memory.get('traces',{}),memory_open_events=memory.get('open_events',{}))
-    try:validate_metadata(meta)
+    try:
+        _recover_package_numbers(meta)
+        validate_metadata(meta)
     except (KeyError,TypeError,AttributeError):raise ValueError('人格包心理数据字段不完整') from None
     memories=pack.get('memories',[]);relations=pack.get('relationships',[])
     if not isinstance(memories,list) or len(memories)>50000 or not isinstance(relations,list):raise ValueError('人格包记忆或关系无效')

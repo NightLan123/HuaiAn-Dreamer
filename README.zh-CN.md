@@ -1,5 +1,7 @@
 # 槐安梦客 · HuaiAn Dreamer
 
+> 夏日木廊 3.2 本地试用版。Windows 首次使用请运行 Install_HuaiAn.cmd。旧版请先阅读[安装、迁移与验证](docs/HuaiAn_3.2_Verification.md)。以下保留原有研究项目介绍。
+
 **一个探索 AI 持续人格、情绪、记忆与动机的计算框架。**
 
 > 如果一次对话结束之后，AI

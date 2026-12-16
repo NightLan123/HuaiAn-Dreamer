@@ -2,6 +2,7 @@ from __future__ import annotations
 import copy, json, os, time, threading, secrets, urllib.parse, http.cookies, mimetypes,hashlib
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from . import portable
 from .common import VERSION, dumps, uid, now, atomic_json
 from .storage import Store
 from .common import Config,PROVIDER_FIELDS
@@ -27,9 +28,10 @@ class Runtime:
         self.routing.execute('CREATE TABLE IF NOT EXISTS routes (event_key TEXT PRIMARY KEY,persona_id TEXT NOT NULL,created_at REAL)');self.routing.commit()
         self.migrate_connections()
         self.store,self.config,self.engine,self.bridge=self.context(self.subjects.catalog['active'])
-        self.jobs={};self.job_lock=threading.RLock();self.token=secrets.token_urlsafe(32)
+        self.jobs={};self._chat_attempts={};self.job_lock=threading.RLock();self.token=secrets.token_urlsafe(32)
         from .scheduler import Scheduler
         self.scheduler=Scheduler(self)
+        self._created_requests={}
         self.reloading=False;self.host=host;self.port=port;self.preview=preview;self.http=None
         self.build_id=None if headless else hashlib.sha256(VERSION.encode()+b''.join((self.root/'web'/p).read_bytes() for p in ('index.html','app.js','style.css'))).hexdigest()
         # Migrate every identity before marking an upgrade complete, without starting QQ.
@@ -170,6 +172,7 @@ class Runtime:
                 with task_store.lock,task_store.db:task_store.event('task_failed',{'job_id':jid,'exception_type':diagnostic['type'],'frames':diagnostic['frames'],'task':kind})
                 self.jobs[jid].update(status='error',error=message,diagnostics=getattr(ex,'details',{}))
             with self.job_lock:
+                self._chat_attempts.pop(jid,None)
                 old=[k for k,v in self.jobs.items() if v['status'] not in ('queued','running')]
                 for k in old[:-100]:self.jobs.pop(k,None)
         thread=threading.Thread(target=run,daemon=True)
@@ -177,10 +180,40 @@ class Runtime:
         thread.start()
         return {'job_id':jid}
     def submit(self,sid,text,client_event_id=None):
-        engine=self.engine
-        if client_event_id is not None and (not isinstance(client_event_id,str) or not 1<=len(client_event_id)<=128):raise ValueError('本机输入事件 ID 无效')
-        if client_event_id is None:return self.task('chat',lambda progress:engine.turn(sid,text,progress=progress),sid)
-        return self.task('chat',lambda progress:engine.turn(sid,text,progress=progress,turn_context={'sources':['web:'+sid+':'+client_event_id]}),sid)
+        if not isinstance(sid,str) or not sid or not isinstance(text,str) or not 1<=len(text.strip())<=16000:
+            raise ValueError('请检查会话，消息长度应为 1–16000 字符')
+        if client_event_id is not None and (not isinstance(client_event_id,str) or not 1<=len(client_event_id)<=128):
+            raise ValueError('本机输入事件 ID 无效')
+        with self.job_lock:
+            engine=self.engine
+            key=(self.subjects.catalog['active'],sid,client_event_id)
+            fingerprint=hashlib.sha256(text.strip().encode()).digest()
+            if client_event_id:
+                for jid,(other,checksum) in self._chat_attempts.items():
+                    if key!=other or self.jobs[jid]['status'] not in ('queued','running'):
+                        continue
+                    if checksum!=fingerprint:
+                        raise ValueError('输入事件已绑定其他内容，未重复提交')
+                    return {'job_id':jid,'joined':True}
+            def chat(progress):
+                ctx={'sources':['web:'+sid+':'+client_event_id]} if client_event_id else {}
+                result=engine.turn(sid,text,progress=progress,turn_context=ctx)
+                # Reporting is optional. A read failure cannot undo a committed turn.
+                try:
+                    from .token_ledger import aggregate
+                    records=engine.journal.token_calls(result['turn_id'])
+                    rows=[r for r in records if r.get('turn_id')==result['turn_id']]
+                    usage=aggregate(rows)
+                    usage['retries']=sum(bool(r.get('request_attempt')) for r in rows)
+                    usage['scope']='original_turn_direct_requests'
+                    result['token_usage']=usage
+                except Exception:
+                    result['token_usage']=None
+                return result
+            reply=self.task('chat',chat,sid)
+            if client_event_id:
+                self._chat_attempts[reply['job_id']]=(key,fingerprint)
+            return reply
     def ensure_idle(self):
         if self.reloading or self.bridge.busy or self.engine.consolidation.status()['running'] or self.engine.social.status()['running'] or self.engine.memory_lifecycle.status()['running'] or self.engine.learning.status()['running'] or bool(self.engine.learning.experiences.thread and self.engine.learning.experiences.thread.is_alive()) or bool(self.engine.motive_generation.thread and self.engine.motive_generation.thread.is_alive()) or any(j['status'] in ('queued','running') for j in self.jobs.values()):raise ValueError('请等当前对话或蒸馏完成后再修改连接、权重或切换人格')
     def pause_bridge(self):
@@ -202,12 +235,23 @@ class Runtime:
     def create_persona(self,body):
         with self.job_lock:
             self.ensure_idle();pack=body.get('package')
+            if body.get('expected_active',self.subjects.catalog['active'])!=self.subjects.catalog['active']:
+                raise ValueError('当前角色已变化，请重新打开创建引导')
             if isinstance(pack,dict):
                 checkpoint=pack.get('learning',{}).get('checkpoint') if pack.get('format') in ('persona-package/2.0','persona-package/2.1','persona-package/2.3') else pack.get('pmm')
                 create_pmm(self.config.get(),checkpoint,pack.get('profile',{}).get('id',''))
+            from .common import DEFAULT_CONFIG
+            c=copy.deepcopy(self.config.get())
+            source=pack.get('profile',{}) if isinstance(pack,dict) else body
+            c['persona_name']=source.get('name','导入人格').strip()
+            # An empty authored profile remains empty. The legacy config requires
+            # nonempty fallback text and must not retain the previous role's seed.
+            c['persona_seed']=source.get('seed','').strip() or '你叫'+c['persona_name']+'。'
+            c['qq']=copy.deepcopy(DEFAULT_CONFIG['qq'])
+            c['qq']['inbound_token']=uid()+uid()
+            c['social']=copy.deepcopy(DEFAULT_CONFIG['social'])
+            self.config.validate(c)
             identifier=self.subjects.create(body.get('name','导入人格'),body.get('seed',''),pack,body.get('character'))
-            c=copy.deepcopy(self.config.get());c['qq']['enabled']=False;c['qq']['self_id']='';c['qq']['inbound_token']=uid()+uid();c['qq']['allowed_users']=[];c['qq']['allowed_groups']=[]
-            if 'social' in c:c['social']['enabled']=False;c['social']['recipients']=[]
             atomic_json(self.subjects.directory(identifier)/'config.json',c)
             return self.switch(identifier)
     def archive_persona(self,body,restore=False):
@@ -307,7 +351,7 @@ class Runtime:
             self.pause_bridge()
             try:
                 with self.engine.lock:
-                    atomic_json(self.store.directory/'backups'/f'before_restore_{int(now())}.json',self.snapshot())
+                    atomic_json(self.store.directory/'backups'/f'before_restore_{int(now())}_{uid()[:8]}.json',self.snapshot())
                     self.engine.journal.merge_snapshot(snapshot.get('execution',{}))
                     self.store.restore(snapshot)
                     with self.store.lock,self.store.db:
@@ -504,6 +548,8 @@ class Handler(BaseHTTPRequestHandler):
         # available while another request waits for an export or a model call.
         if path.startswith('/api/jobs/'):
             job=self.app.jobs.get(path.rsplit('/',1)[-1])
+            if job and job.get('persona_id')!=self.app.subjects.catalog['active']:
+                job=None
             return self.send(dict(job) if job else {'error':'任务不存在'},200 if job else 404)
         try:
             with self.app.job_lock:
@@ -593,6 +639,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(build_ui3_overview(self.app))
                 if path=='/api/state':return self.send(self.app.state())
                 if path=='/api/messages':
+                    if qs.get('persona_id',[self.app.subjects.catalog['active']])[0]!=self.app.subjects.catalog['active']:
+                        return self.send({'error':'角色已切换，请刷新会话','code':'PERSONA_CHANGED'},409)
                     offset=int(qs.get('offset',['0'])[0])
                     if not 0<=offset<=100_000_000:raise ValueError('历史分页位置无效')
                     return self.send(self.app.store.history(qs.get('session',[''])[0],2000,offset))
@@ -644,8 +692,18 @@ class Handler(BaseHTTPRequestHandler):
                 if path=='/api/persona/export':
                     if qs.get('persona_id',[self.app.subjects.catalog['active']])[0]!=self.app.subjects.catalog['active']:raise ValueError('当前角色已变化，请重新选择导出')
                     self.app.ensure_idle()
-                    return self.send(dumps(self.app.subjects.export_pack(self.app.engine,qs.get('scope',['continuity'])[0])).encode(),extra={'Content-Disposition':'attachment; filename="persona_package.json"'})
-                if path=='/api/export':return self.send(dumps(self.app.snapshot()).encode(),extra={'Content-Disposition':'attachment; filename="persona_snapshot.json"'})
+                    raw=dumps(self.app.subjects.export_pack(self.app.engine,qs.get('scope',['continuity'])[0])).encode()
+                    if len(raw)>portable.MAX_PACK:raise ValueError('人格包超过 64 MB，请改用完整备份或离线复制数据目录')
+                    return self.send(raw,extra={'Content-Disposition':'attachment; filename="persona_package.json"'})
+                if path=='/api/export':
+                    if qs.get('persona_id',[self.app.subjects.catalog['active']])[0]!=self.app.subjects.catalog['active']:
+                        raise ValueError('角色已切换，取消下载')
+                    self.app.ensure_idle()
+                    raw=portable.encode(self.app.snapshot(),qs.get('gzip')==['1'])
+                    zipped=raw.startswith(b'\x1f\x8b')
+                    name='persona_snapshot.json'+('.gz' if zipped else '')
+                    return self.send(raw,ctype='application/gzip' if zipped else 'application/json',
+                                     extra={'Content-Disposition':f'attachment; filename="{name}"'})
                 return self.send({'error':'接口不存在'},404)
         except Exception as ex:return self.failure(ex,400 if isinstance(ex,ValueError) else 500)
     def do_POST(self):
@@ -655,9 +713,11 @@ class Handler(BaseHTTPRequestHandler):
         try:length=int(self.headers.get('Content-Length','0'))
         except ValueError:return self.send({'error':'请求长度错误'},400)
         limit=25_000_000 if path in ('/api/restore','/api/persona/import','/api/persona/apply','/api/pmm/import','/api/pmm/core/import','/api/pmm/adapter/import') else 3_000_000
+        if path in ('/api/restore','/api/restore/inspect'):limit=portable.MAX_JSON
+        if path in ('/api/persona/import','/api/persona/apply'):limit=portable.MAX_PACK
         if not 0<length<=limit:return self.send({'error':'请求体为空或过大'},413)
-        raw=self.rfile.read(length)
         if path=='/onebot/events' or path.startswith('/onebot/events/'):
+            raw=self.rfile.read(length)
             try:
                 with self.app.job_lock:return self.send(self.app.route_event(raw,self.headers,qs,path.rsplit('/',1)[-1] if path.startswith('/onebot/events/') else None))
             except PermissionError:return self.send({'error':'事件验证失败或机器人 QQ 号不匹配'},401)
@@ -668,10 +728,25 @@ class Handler(BaseHTTPRequestHandler):
         if origin and origin not in (f'http://127.0.0.1:{self.app.port}',f'http://localhost:{self.app.port}',f'http://terminal.local:{self.app.port}',*(['http://terminal.local:4173'] if self.app.preview else [])):
             return self.send({'error':'来源不匹配'},403)
         try:
-            body=json.loads(raw)
+            raw=self.rfile.read(length)
+            if len(raw)!=length:raise ValueError('请求未传输完整')
+            restoring=path in ('/api/restore','/api/restore/inspect')
+            if restoring:body,info=portable.decode(raw)
+            else:body=json.loads(raw)
+            del raw
             if not isinstance(body,dict):raise ValueError('请求格式应为对象')
             app=self.app
             with app.job_lock:
+                expected=self.headers.get('X-HuaiAn-Persona')
+                if expected and expected!=app.subjects.catalog['active']:
+                    raise ValueError('角色已经改变，请重新打开窗口。')
+                if restoring:
+                    info=portable.check_target(app,info)
+                    if path.endswith('/inspect'):return self.send(info)
+                    if expected and self.headers.get('X-HuaiAn-Digest')!=info['sha256']:
+                        raise ValueError('文件与预览不一致，请重新选择。')
+                    return self.send(app.restore(body))
+                if path=='/api/quick-setup':return self.send(portable.quick_setup(app,body))
                 if path=='/api/research/expressive-drive-compare':
                     from .pmm_experiments import expressive_from_turn
                     return self.send(expressive_from_turn(app.engine,body))
@@ -754,7 +829,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(TokenPrices(app.store).set(body))
                 if path=='/api/persona/settings':
                     app.ensure_idle();return self.send(app.subjects.edit_character(app.engine,body))
-                if path=='/api/persona/new':return self.send(app.create_persona(body))
+                if path=='/api/persona/new':
+                    request=body.get('creation_id')
+                    if request is not None:
+                        if not isinstance(request,str) or not 1<=len(request)<=80:raise ValueError('创建编号无效')
+                        if request in app._created_requests:raise ValueError('这次创建已完成，请查看角色列表')
+                    result=app.create_persona(body)
+                    if request:app._created_requests[request]=True
+                    return self.send(result)
                 if path=='/api/persona/clone':return self.send(app.clone_persona(body))
                 if path=='/api/persona/import':return self.send(app.create_persona({'package':body}))
                 if path=='/api/persona/activate':return self.send(app.switch(body['id']))
@@ -810,8 +892,12 @@ class Handler(BaseHTTPRequestHandler):
                     if body.get('op')=='train':return self.send(app.task('pmm28_train',lambda progress:co.model_action(body)))
                     app.ensure_idle();return self.send(co.model_action(body))
                 if path=='/api/pmm/train':return self.send(app.task('pmm_train',lambda progress:app.engine.train_pmm(body.get('epochs',30),progress)))
+                if path in ('/api/session','/api/chat') and body.get('persona_id',app.subjects.catalog['active'])!=app.subjects.catalog['active']:
+                    return self.send({'error':'角色已切换，消息未提交，请刷新会话','code':'PERSONA_CHANGED'},409)
                 if path=='/api/session':return self.send({'id':app.store.session()})
                 if path=='/api/chat':
+                    if not app.config.get()['model'].strip():
+                        return self.send({'error':'先在「快速连接」里填写模型，本次未调用服务。','code':'MODEL_REQUIRED'},400)
                     if app.store.get_session(body['session_id'])['scope']!='private:web:owner':raise ValueError('QQ 记录仅供查看，请在 QQ 中继续对话或新建本机对话')
                     return self.send(app.submit(body['session_id'],body['text'],body.get('client_event_id')))
                 if path=='/api/test-model':return self.send(app.test_connection('general'))
@@ -841,7 +927,7 @@ class Handler(BaseHTTPRequestHandler):
                     with app.engine.lock:app.store.edit_memory(body['id'],body['op'],body.get('content',''))
                     return self.send({'ok':True})
                 if path=='/api/feedback':return self.send(app.engine.feedback(body['turn_id'],body['rating'],body.get('note',''),body.get('state_target'),body.get('memory_feedback'),body.get('action_target'),body.get('corrected_reply'),body.get('perspective_target')))
-                if path=='/api/restore':return self.send(app.restore(body))
+
                 if path=='/api/reload':
                     self.send({'ok':True})
                     app.reload()
@@ -852,24 +938,34 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as ex:
             return self.failure(ex)
 
-def serve(directory,root,port=8765,preview=False,open_browser=False,remember_directory=False):
+def serve(directory,root,port=8765,preview=False,open_browser=False,remember_directory=False,desktop=False):
     host='0.0.0.0' if preview else '127.0.0.1'
     runtime=Runtime(directory,root,host,port,preview)
-    server=None
+    server=None;tray=None
     try:
         server=ThreadingHTTPServer((host,port),Handler);server.app=runtime;runtime.http=server;runtime.port=server.server_port
         if remember_directory:
             from .data_guard import remember_data_directory
-            remember_data_directory(directory)
+            remember_data_directory(directory,app_root=root)
         runtime.start_bridges()
         print(f'Persona Dialogue {VERSION} | http://127.0.0.1:{runtime.port}',flush=True)
         print('Data directory:',directory,flush=True)
-        if open_browser:
+        if desktop:
+            try:
+                from .desktop import attach
+                tray=attach(runtime,open_browser)
+            except Exception as exc:
+                print('托盘不可用，改用浏览器模式。请保留启动窗口。',type(exc).__name__,flush=True)
+                open_browser=True
+        if open_browser and tray is None:
             import webbrowser
             webbrowser.open(f'http://127.0.0.1:{runtime.port}')
         server.serve_forever(poll_interval=.2)
     except KeyboardInterrupt:pass
     finally:
+        if tray is not None:
+            try:tray.stop()
+            except Exception:pass
         if server is not None:server.server_close()
         runtime.close()
-    return 75 if runtime.reloading else 0
+    return 75 if runtime.reloading and not getattr(runtime,'desktop_quit',False) else 0

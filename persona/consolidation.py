@@ -1,5 +1,6 @@
 """Durable, scoped background consolidation. Network calls never hold the turn lock."""
 from __future__ import annotations
+from .prompt_compiler import prompt_json
 import copy, threading, time
 from .common import now, dumps, uid
 from .provider import ProviderError
@@ -91,7 +92,7 @@ class Consolidation:
             if captured['pmm281']['mode']=='full':
                 from .prompt_compiler import feedback as compile_feedback
                 request=compile_feedback(request)
-            response=client.complete([{'role':'system','content':BATCH+'\n'+FEEDBACK},{'role':'user','content':dumps(request)}],structured=True)
+            response=client.complete([{'role':'system','content':BATCH+'\n'+FEEDBACK},{'role':'user','content':prompt_json(request)}],structured=True)
             items=response.get('items') if isinstance(response,dict) else None
             if not isinstance(items,list) or len(items)!=len(ids) or any(not isinstance(i,dict) for i in items) or {i.get('turn_id') for i in items}!=ids:raise ProviderError('批量整理没有完整对应原始轮次，未提交任何更新')
             reports={i['turn_id']:validate_feedback(i.get('feedback')) for i in items}

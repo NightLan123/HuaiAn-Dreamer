@@ -51,7 +51,26 @@
   // P0-01: Parlor Session & Async Job State (Isolated per persona & session)
   let parlorSessionId = '';
   let parlorSessionsByPersona = {};
-  let parlorMessagesBySession = {};
+  // Local session IDs can be repeated in different imported personas.
+  const historyByThread = new Map();
+  const historyKey = ctx => JSON.stringify([ctx.personaId, ctx.source, ctx.sessionId]);
+  const messagesFor = ctx => historyByThread.get(historyKey(ctx)) || [];
+  const historyReads = new Map();
+  async function loadHistory(ctx) {
+    const key = historyKey(ctx);
+    const request = Symbol();
+    historyReads.set(key, request);
+    try {
+      const result = await pmmAdapter.fetchSessionMessages(ctx.sessionId, 0, ctx.personaId);
+      if (historyReads.get(key) !== request || ctx.epoch !== contextEpoch ||
+          ctx.personaId !== currentPersonaId() || ctx.source !== dataSourceMode) return null;
+      window.ParlorView.observeMessages(ctx, result);
+      if (result.ok) historyByThread.set(key, result.messages);
+      return result;
+    } finally {
+      if (historyReads.get(key) === request) historyReads.delete(key);
+    }
+  }
   let parlorJobState = { active: false, job_id: null, status: null, phase: '', error: null };
 
   // P0-02: Construct Edit Confirmation State
@@ -89,6 +108,11 @@
   }
 
   function guardWrite(actionId, context = {}) {
+    if (dataSourceMode === 'live' && activeEnvelopes?.mode !== 'live') {
+      const reason = '正在读取本地角色，请稍后重试。';
+      if (context.feedbackEl) context.feedbackEl.textContent = reason;
+      return {allowed:false, reason};
+    }
     if (dataSourceMode === 'mock' || window.__HUAIAN_DATA_SOURCE_MODE__ === 'mock') {
       const msg = `【MOCK 演示模式】演示模式不修改真实数据，已拦截写操作 (${actionId}${context.endpoint ? ' → ' + context.endpoint : ''})。`;
       mockBlockedWriteLog.unshift({
@@ -179,7 +203,7 @@
         this.scheduleNext();
         return;
       }
-      if (this.isHydrating) {
+      if (this.isHydrating || (reason === 'periodic_timer' && parlorJobState.active)) {
         this.scheduleNext();
         return;
       }
@@ -272,6 +296,7 @@
 
         const newPersonaId = currentPersonaId();
         const personaChanged = Boolean(newPersonaId && newPersonaId !== prevPersonaId);
+        if (personaChanged && layoutEditActive) toggleLayoutEditMode(false);
         if (personaChanged || opts.forceFullRefresh) {
           // Persona switched: isolate session state & clear pending confirmations
           parlorSessionId = parlorSessionsByPersona[newPersonaId] || '';
@@ -288,12 +313,10 @@
         } else if (!validInCurrentPersona && backendSessions.length === 0) {
           parlorSessionId = '';
         }
-        if (parlorSessionId && !opts.skipSessionMessages) {
-          const messageSession = parlorSessionId, messageContext = parlorContext();
-          const mRes = await pmmAdapter.fetchSessionMessages(messageSession);
+        // A dashboard refresh does not require the entire conversation transcript.
+        if (parlorSessionId && !opts.skipSessionMessages && currentMode === 'user' && currentUserNav === 'parlor') {
+          await loadHistory(parlorContext());
           if (reqEpoch !== contextEpoch || reqSeq < latestAppliedHydrateSeq) return { ok: false, skipped: true, reason: 'stale_messages_discarded' };
-          window.ParlorView.observeMessages(messageContext, mRes);
-          if (mRes.ok) parlorMessagesBySession[messageSession] = mRes.messages;
         }
 
         const preserveDom = personaChanged || opts.forceFullRefresh ? false : Boolean(opts.preserveSubpageDom);
@@ -355,13 +378,14 @@
       window.__HUAIAN_DATA_SOURCE_MODE__ = 'mock';
       pmmAdapter.clearEndpointFaultOverrides();
       Object.keys(domainFaults).forEach(k => { domainFaults[k] = 'normal'; });
+      parlorSessionId = '';
       activeEnvelopes = mockAdapter.getAllMockEnvelopes();
       refreshAllViews({ preserveSubpageDom: false });
       return Promise.resolve({ ok: true, mode: 'mock', envelopes: activeEnvelopes });
     }
     dataSourceMode = 'live';
     window.__HUAIAN_DATA_SOURCE_MODE__ = 'live';
-    return tryHydrateFromLiveServer(activeScope, { preserveSubpageDom: false, forceFullRefresh: true });
+    return tryHydrateFromLiveServer(activeScope, { preserveSubpageDom: false, forceFullRefresh: true }).finally(() => pollingScheduler.scheduleNext());
   }
 
   async function switchActivePersona(targetId, feedbackEl = null) {
@@ -603,7 +627,17 @@
       const spec = computeDomainBadgeSpec(domain);
       b.className = `envelope-badge ${spec.cls} js-domain-badge`;
       b.textContent = spec.text;
-      if (spec.title) b.title = spec.title;
+      // Compact labels in the everyday view, with full provenance on hover.
+      if (b.closest('#userShellViewport')) {
+        if (spec.cls === 'live') b.textContent = spec.text.includes('空(0)') ? '暂无记录' : spec.text.includes('采样') ? '按需读取' : '本地';
+        if (spec.cls === 'unavailable') b.textContent = spec.text === 'UNAVAILABLE' ? '暂不可用' : spec.text.replace('LIVE · ', '');
+        if (spec.cls === 'error') b.textContent = '读取异常';
+      }
+      b.title = spec.title || '';
+      b.hidden = false;
+      if (b.closest('#observeHomeView .user-observe-upper-grid') && (domainFaults[domain] || 'normal') === 'normal') {
+        b.hidden = spec.cls === 'live' || (spec.cls === 'unavailable' && getDomainEnvelope(domain)?.status === 'empty');
+      }
     });
   }
 
@@ -611,6 +645,12 @@
     const manualFault = domainFaults[domainKey] || 'normal';
     const dEnv = getDomainEnvelope(domainKey);
 
+    if (!isDeveloper && ['error','unavailable'].includes(dEnv?.status) &&
+        !(domainKey === 'expression_drive' && dEnv.status === 'unavailable' && dEnv.data?.has_active_stream === false)) {
+      const label = dEnv.status === 'error' ? '读取失败' : '暂时无法读取';
+      return `<div class="card-state-banner ${dEnv.status}" title="${esc(dEnv.error)}"><span>${label}，请检查本地服务。</span>
+        <button type="button" class="mini-tab-btn active" data-retry-domain="${esc(domainKey)}">重试</button></div>`;
+    }
     if (manualFault === 'loading' || (dEnv && dEnv.status === 'loading')) {
       return `
         <div style="display:flex;flex-direction:column;gap:8px;padding:10px 0;">
@@ -633,7 +673,7 @@
       `;
     }
 
-    if (dEnv && dEnv.status === 'unavailable' && domainKey !== 'expression_drive') {
+    if (dEnv && dEnv.status === 'unavailable' && !(domainKey === 'expression_drive' && dEnv.data?.has_active_stream === false)) {
       return `
         <div class="card-state-banner unavailable">
           <div>
@@ -718,15 +758,15 @@
     });
 
     let dataShape = '';
-    if (validPts.length >= 3) {
+    if (validPts.length === 6) {
       const polyStr = validPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
       dataShape = `<polygon points="${polyStr}" fill="rgba(126, 152, 94, 0.28)" stroke="#688247" stroke-width="2"/>`;
       validPts.forEach(p => {
         dataShape += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#688247"/>`;
       });
     } else {
-      dataShape = `<circle cx="${cx}" cy="${cy}" r="${rMax * 0.45}" fill="none" stroke="#9AA092" stroke-width="1.5" stroke-dasharray="4 3"/>
-                   <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10" fill="#6E7266">未知 (${validPts.length}/6域)</text>`;
+      dataShape = validPts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#688247"/>`).join('') + `<circle cx="${cx}" cy="${cy}" r="${rMax * 0.45}" fill="none" stroke="#9AA092" stroke-width="1.5" stroke-dasharray="4 3"/>
+                   <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10" fill="#6E7266">已知 ${validPts.length}/6</text>`;
     }
 
     return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex-shrink:0;">${gridPolys}${axes}${dataShape}${labels}</svg>`;
@@ -760,8 +800,17 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Render User Mode Home (100% Escaped & Per-Module Isolated)
+  // Shared identity and user home.
   // ---------------------------------------------------------------------------
+  function syncIdentity() {
+    const person = activeEnvelopes.characterProfile?.data;
+    document.querySelectorAll('.js-persona-name').forEach(el => {
+      el.textContent = person?.name || '角色待读取';
+    });
+    updateAllDomainBadges();
+    window.Veranda.sync(activeEnvelopes, JSON.stringify([currentPersonaId(), dataSourceMode, contextEpoch]), parlorSessionId);
+  }
+
   function renderUserHomeDynamicCards() {
     const env = activeEnvelopes;
     const isLive = env.mode === 'live';
@@ -775,14 +824,7 @@
     const learnData = (env.learning && env.learning.data) || {};
     const connData = (env.connections && env.connections.data) || {};
 
-    document.querySelectorAll('.js-persona-name').forEach(el => {
-      el.textContent = charData.name || (env.characterProfile?.status === 'error' ? '后端未连接' : '未命名');
-    });
-    document.querySelectorAll('.js-trait-ver').forEach(el => {
-      el.textContent = String(persData.version ?? 0);
-    });
-
-    updateAllDomainBadges();
+    syncIdentity();
 
     // 1. 此刻心境 Card
     const emoFault = renderFaultBannerIfAny('emotion', false);
@@ -793,7 +835,7 @@
     const moodBadge = document.getElementById('userMoodBadgeText');
     const pal = emoData.palette || { primary: '#9BA396', secondary: '#CED3C8', glow: 'rgba(155,163,150,0.3)', rule: '' };
 
-    if (moodBadge) moodBadge.textContent = emoFault ? '模块异常' : (emoData.badge || '未知');
+    if (moodBadge) moodBadge.textContent = emoFault ? '模块异常' : (emoData.known ? emoData.badge || '已记录' : '待观察');
     if (moodOrb) {
       moodOrb.style.background = `radial-gradient(circle at 35% 35%, ${pal.secondary} 0%, ${pal.primary} 68%, ${pal.glow} 100%)`;
     }
@@ -802,14 +844,16 @@
       moodDesc.innerHTML = emoFault;
       if (moodPills) moodPills.innerHTML = '';
     } else if (moodHeadline && moodDesc && moodPills) {
-      moodHeadline.textContent = emoData.headline || '尚未产生情绪观测';
-      moodDesc.innerHTML = `<div>${esc(emoData.desc || '')}</div>`;
-      moodPills.innerHTML = `
-        <span class="mood-dim-pill">愉悦度： <strong>${emoData.valence !== null && emoData.valence !== undefined ? (emoData.valence >= 0 ? '+' : '') + Number(emoData.valence).toFixed(3) : '待观察'}</strong></span>
-        <span class="mood-dim-pill">活跃度： <strong>${emoData.arousal !== null && emoData.arousal !== undefined ? Number(emoData.arousal).toFixed(3) : '待观察'}</strong></span>
-        <span class="mood-dim-pill">背景心境： <strong>${emoData.mood_valence !== null && emoData.mood_valence !== undefined ? (emoData.mood_valence >= 0 ? '+' : '') + Number(emoData.mood_valence).toFixed(3) : '待观察'}</strong></span>
-        <span class="mood-dim-pill" style="color:#5B703E;">${esc(emoData.delta_label || '0 点')}</span>
-      `;
+      moodHeadline.textContent = emoData.known ? emoData.headline || '此刻情绪' : '等待第一次情绪记录';
+      moodDesc.innerHTML = `<div>${esc(emoData.known ? emoData.desc || '' : '有了互动记录，就能在这里看到变化。')}</div>`;
+      const metric = (name, value, known) => {
+        const display = known && Number.isFinite(value) ? Number(value).toFixed(3) : '—';
+        return `<span class="mood-dim-pill">${name}<strong>${display}</strong></span>`;
+      };
+      moodPills.innerHTML = metric('愉悦度', emoData.valence, emoData.known)
+        + metric('唤醒度', emoData.arousal, emoData.known)
+        + metric('背景心境', emoData.mood_valence, emoData.mood_known);
+      moodPills.title = emoData.delta_label || '暂无变化记录';
     }
 
     // 2. 想说的话 Card
@@ -820,16 +864,14 @@
       if (driveFault) {
         thoughtLine.innerHTML = driveFault;
       } else {
-        thoughtLine.innerHTML = `${esc(driveData.thought_quote || '（暂时没有想继续表达的话题）')}<span class="thoughts-quote-inline-close">”</span>`;
+        thoughtLine.textContent = driveData.thought_quote || '还没有待续的话题。';
       }
     }
     if (thoughtBadge) {
       if (driveFault) {
-        thoughtBadge.textContent = 'ERROR';
+        thoughtBadge.textContent = '读取失败';
       } else {
-        thoughtBadge.textContent = driveData.motive_id
-          ? `还有想说的话 · 激活 ${((driveData.motive_activation ?? driveData.activation ?? 0) * 100).toFixed(0)}%`
-          : `待表达话题： ${driveData.unfinished_count ?? 0} 条`;
+        thoughtBadge.textContent = driveData.unfinished_count == null ? '待观察' : `待续 ${driveData.unfinished_count} 条`;
       }
     }
 
@@ -842,11 +884,11 @@
       } else {
         const expItems = expData.items || [];
         if (expItems.length === 0) {
-          expListEl.innerHTML = `<li class="exp-list-item"><span class="exp-item-left"><i class="green-bullet-dot"></i><span>当前数据库尚无已完成认知评价的对话回合（<code>/api/de/turns</code> rows=0）</span></span><span class="exp-item-time">空(0)</span></li>`;
+          expListEl.innerHTML = `<li class="ha-blank"><svg width="52" height="54" viewBox="0 0 52 54" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="6" y="9" width="32" height="40" rx="4" fill="#edf2e6"/><path d="M13 10v38M18 21h10m-10 6h7m-7 6h4M4 18h4m-4 8h4m-4 8h4"/><path d="M25 38q4-21 23-33-1 20-20 28l-3 5Z" fill="#fffdf8"/><path d="m25 38 16-24"/></svg><div><strong>还没有新的经历</strong><p>完成认知评价的对话会按时间列在这里。</p></div></li>`;
         } else {
           expListEl.innerHTML = expItems.slice(0, 3).map(it => `
             <li class="exp-list-item">
-              <span class="exp-item-left"><i class="green-bullet-dot"></i><span>${esc(String(it.title || '').slice(0, 28))} <small style="color:#6D8351;">[${esc(it.emo)}]</small></span></span>
+              <span class="exp-item-left"><i class="green-bullet-dot"></i><span>${esc(String(it.title || '').slice(0, 28))}</span></span>
               <span class="exp-item-time">${esc(it.display_time || fmtLocal(it.time, false))}</span>
             </li>
           `).join('');
@@ -859,7 +901,7 @@
     const memCountEl = document.getElementById('userMemoryCountText');
     const memListEl = document.getElementById('userMemoryBulletList');
     if (memCountEl) {
-      memCountEl.textContent = memFault ? '读取异常' : `${isLive ? '当前库' : 'MOCK'} 共 ${memData.total_count ?? 0} 条`;
+      memCountEl.textContent = memFault ? '读取异常' : `共 ${memData.total_count ?? 0} 条`;
     }
     if (memListEl) {
       if (memFault) {
@@ -867,7 +909,7 @@
       } else {
         const memItems = memData.items || [];
         if (memItems.length === 0) {
-          memListEl.innerHTML = `<li class="memory-bullet-item"><i class="green-bullet-dot"></i><span>还没有留下记忆，之后的交流会逐渐积累。</span></li>`;
+          memListEl.innerHTML = `<li class="memory-bullet-item"><span>还没有留下记忆。<br>在记忆图谱里可以查看每条记录的来处。</span></li>`;
         } else {
           memListEl.innerHTML = memItems.slice(0, 3).map(m => `
             <li class="memory-bullet-item"><i class="green-bullet-dot"></i><span><small>${esc(window.DisplayText.label(m.kind))}</small> · ${esc(String(m.content || '').slice(0, 55))}</span></li>
@@ -887,7 +929,7 @@
         const barsHtml = hexArr.map(item => {
           const hasVal = item.val !== null && item.val !== undefined;
           const pct = hasVal ? Math.max(0, Math.min(100, Math.round(Number(item.val) * 100))) : 0;
-          const valStr = hasVal ? Number(item.val).toFixed(2) : 'null(未知)';
+          const valStr = hasVal ? Number(item.val).toFixed(2) : '—';
           return `
             <div class="drive-tendency-row" style="margin-bottom:4px;">
               <span style="width:78px;font-size:11.5px;font-weight:600;">${esc(item.name)} (${esc(item.code)})</span>
@@ -904,7 +946,7 @@
             <div style="flex:1;min-width:0;">${barsHtml}</div>
           </div>
           <div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(155,153,140,0.2);display:flex;justify-content:space-between;font-size:11px;color:#5B6054;">
-            <span>已建档构念：<strong>${persData.known_count ?? 0}/${persData.total_count ?? 68}</strong> 项（其余保持 null 未知）</span>
+            <span>已建档构念：<strong>${persData.known_count ?? 0}/${persData.total_count ?? 68}</strong> 项</span>
             <span style="color:#5B733E;font-weight:600;" data-user-nav="persona_analysis">完整分析 →</span>
           </div>
         `;
@@ -935,16 +977,9 @@
       } else if (isLive && (emotionRangeMode === '24h' || emotionRangeMode === '7d')) {
         eBody.innerHTML = window.SampleView.html(visualContext(),'home',emotionRangeMode);
       } else {
-        const pts = emoData.events_points || [];
+        const pts = (emoData.events_points || []).filter(p => Number.isFinite(p.v) && Number.isFinite(p.a));
         if (pts.length === 0) {
-          eBody.innerHTML = `
-            <div class="card-state-banner unavailable" style="margin-top:6px;">
-              <div>
-                <strong>当前尚无情绪轨迹节点 (trajectory = [])</strong>
-                <div>原版后端 <code>/api/ui3/overview → affect_2d.trajectory</code> 当前为空列表。在发起真实对话回合后将自动记录事件跳跃节点。</div>
-              </div>
-            </div>
-          `;
+          eBody.innerHTML = '<div class="ha-blank">还没有情绪轨迹。记录产生后，这里会按事件顺序展示变化。</div>';
         } else {
           const w = 360, h = emotionExpanded ? 145 : 108, padL = 28, padR = 16, padT = 14, padB = 22;
           const plotW = w - padL - padR, plotH = h - padT - padB;
@@ -962,7 +997,9 @@
           const aLine = aCoords.length > 1 ? `<polyline points="${aCoords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#DF9B52" stroke-width="2" stroke-dasharray="4 2"/>` : '';
           const dots = vCoords.map((c, i) => `
             <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#48632B" stroke="#fff" stroke-width="1.2"/>
-            <text x="${c.x.toFixed(1)}" y="${h - 5}" text-anchor="middle" font-size="9.5" fill="#5B6054">#${i + 1}(${c.v >= 0 ? '+' : ''}${c.v.toFixed(2)})</text>
+            <circle cx="${c.x.toFixed(1)}" cy="${aCoords[i].y.toFixed(1)}" r="3" fill="#DF9B52" stroke="#fff"/>
+            ${i === 0 || i === vCoords.length - 1 || i % Math.ceil(vCoords.length / 5) === 0 && vCoords.length - 1 - i >= Math.ceil(vCoords.length / 10)
+              ? `<text x="${c.x.toFixed(1)}" y="${h - 5}" text-anchor="middle" font-size="10" fill="#5B6054">#${i+1}</text>` : ''}
           `).join('');
           eBody.innerHTML = `
             <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="display:block;">
@@ -972,8 +1009,8 @@
               ${vLine}${aLine}${dots}
             </svg>
             <div style="font-size:11px;color:#55594E;margin-top:3px;display:flex;justify-content:space-between;">
-              <span>● 绿实线：愉悦度 Valence &nbsp; ● 橙虚线：唤醒度 Arousal</span>
-              <span>共 ${pts.length} 个真实事件节点</span>
+              <span>绿线 · 愉悦度 −1 至 1　橙线 · 唤醒度 0 至 1</span>
+              <span>${pts.length} 个事件点</span>
             </div>
           `;
         }
@@ -990,7 +1027,7 @@
           <div class="drive-tendency-row" style="margin-bottom:4px;" title="${esc(t.note)}">
             <span style="width:78px;font-weight:600;">${esc(t.label)}</span>
             <div class="drive-tendency-bar"><div class="drive-tendency-fill" style="width:0%;background:transparent;"></div></div>
-            <strong style="width:58px;text-align:right;font-size:10.5px;color:#7A7E72;">无流(null)</strong>
+            <strong style="width:58px;text-align:right;font-size:10.5px;color:#7A7E72;">—</strong>
           </div>
         `).join('');
         dBody.innerHTML = `
@@ -1003,7 +1040,7 @@
             <div style="flex:1;min-width:0;">${tendHtml}</div>
           </div>
           <div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(155,153,140,0.2);font-size:10.5px;color:#585C50;">
-            ${esc(driveData.influence_note || '当前没有活跃话题，等待下一次互动。')}
+            ${'暂时没有活跃话题。虚线环表示没有观测值。'}
           </div>
         `;
       } else {
@@ -1052,9 +1089,9 @@
     }
     const parlorDesc = document.querySelector('.card-parlor-desc');
     if (parlorDesc) {
-      const curMsgs = parlorSessionId ? (parlorMessagesBySession[parlorSessionId] || []).length : 0;
+      const sessionCount = charData.sessions?.filter(item => item.scope === 'private:web:owner').length;
       parlorDesc.innerHTML = `
-        <div>当前会话消息：<strong>${curMsgs}</strong> 条 · 评价回合：<strong>${expData.total_count ?? 0}</strong> 轮</div>
+        <div>本地会话 <strong>${sessionCount ?? "—"}</strong> 段 · 已评价 <strong>${expData.total_count ?? "—"}</strong> 轮</div>
         <div>还想说的话题：<strong>${driveData.unfinished_count ?? 0}</strong> 条 · ${esc(driveData.has_active_stream ? window.DisplayText.label(driveData.intent || 'LISTEN') : '当前没有活跃话题')}</div>
       `;
     }
@@ -1102,61 +1139,43 @@
     const connData = (env.connections && env.connections.data) || {};
     const decData = (env.decisions && env.decisions.data) || {};
 
-    updateAllDomainBadges();
-
-    const greetTitle = document.getElementById('devGreetingTitle');
-    const greetMeta = document.getElementById('devGreetingMeta');
-    if (greetTitle) {
-      if (env.overall_status === 'error') {
-        greetTitle.textContent = '后端服务连接中断，请检查原版 Python Server 状态';
-      } else {
-        greetTitle.innerHTML = `开发者控制台就绪，当前主体：<span class="js-persona-name">${esc(charData.name || '未命名')}</span> (rev ${esc(charData.revision ?? 0)})`;
-      }
-    }
-    if (greetMeta) {
-      const uptimeStr = connData.uptime_seconds != null
-        ? `进程已运行 ${Math.round(Number(connData.uptime_seconds) / 60)} 分钟`
-        : '运行时间待获取（原版后端未提供进程启动时间戳）';
-      const epStr = env.mode === 'mock'
-        ? '当前处于显式 MOCK 演示模式'
-        : `接口采集：${env.ok_endpoints_count ?? 0}/${env.total_endpoints_count ?? 17} 成功 · 本地显示时间：${fmtLocal(env.fetched_at)} (UTC: ${env.fetched_at || '--'})`;
-      greetMeta.textContent = `${uptimeStr} · ${epStr} · ${pollingScheduler.getStatusSummary()}`;
-    }
-
-    const srvGrid = document.querySelector('[data-layout-grid="dev_overview_services"]');
-    if (srvGrid && connData.nodes) {
-      const n = connData.nodes;
-      const cards = srvGrid.querySelectorAll('.dev-service-card');
-      const applySrvCard = (card, node, badgeTextOverride, subTextOverride) => {
-        if (!card || !node) return;
-        const dot = card.querySelector('.dev-service-dot');
-        const span = card.querySelector('.dev-service-badge span');
-        const sub = card.querySelector('.dev-service-sub');
-        if (dot) dot.style.background = serviceDotColor(node.status);
-        if (span) span.textContent = badgeTextOverride || node.status_text;
-        if (sub) sub.textContent = subTextOverride || node.detail;
-      };
-      applySrvCard(cards[0], n.general_llm);
-      applySrvCard(
-        cards[1],
-        n.api_pmm,
-        `轨迹 ${decData.traces_count ?? 0} 条 · A:${n.api_pmm?.status} / B:${n.learned_pmm?.status}`,
-        `API-PMM: ${n.api_pmm?.status_text} | Learned-PMM: ${n.learned_pmm?.status_text}`
-      );
-      applySrvCard(cards[2], n.qq_channel);
-      applySrvCard(
-        cards[3],
-        n.learning_service,
-        n.learning_service?.status_text,
-        `任务 ${learnData.total_jobs ?? 0} 项 · 记忆 ${memData.total_count ?? 0} 条 · 构念 v${persData.version ?? 0}`
-      );
-    }
+    syncIdentity();
+    const greeting = document.getElementById('devGreetingTitle');
+    const meta = document.getElementById('devGreetingMeta');
+    greeting.textContent = env.overall_status === 'error' ? '本地数据读取失败' : '研究工作台 · ' + (charData.name || '角色待读取');
+    const polling = pollingScheduler.getEffectiveIntervalMs();
+    const summary = env.mode === 'mock' ? '演示数据 · 与本地档案隔离'
+      : `接口 ${env.ok_endpoints_count ?? '—'} / ${env.total_endpoints_count ?? '—'}　·　读取于 ${fmtLocal(env.fetched_at)}　·　${polling ? Math.round(polling/1000) + ' 秒刷新' : '手动刷新'}`;
+    meta.textContent = summary;
+    meta.title = pollingScheduler.getStatusSummary();
+    const nodes = connData.nodes || {};
+    const setService = (key, node, note) => {
+      const card = document.querySelector(`[data-layout-card="dev_srv_${key}"]`);
+      if (!card) return;
+      const status = node?.status || 'unknown';
+      const labels = { healthy: '已验证', reachable: '可访问', running: '运行中', configured: '已配置', unknown: '待确认', unavailable: '不可用' };
+      card.dataset.state = status;
+      const dot = card.querySelector('.dev-service-dot');
+      if (dot) dot.style.background = serviceDotColor(status);
+      card.querySelector('.dev-service-badge span').textContent = labels[status] || '待确认';
+      const detail = card.querySelector('.dev-service-sub');
+      detail.textContent = note || node?.status_text || '尚无服务记录';
+      detail.title = node?.detail || detail.textContent;
+    };
+    setService('llm',nodes.general_llm);
+    setService('pmm',nodes.api_pmm,`API · ${nodes.api_pmm?.status_text || '待确认'}　/　Learned · ${nodes.learned_pmm?.status_text || '待确认'}`);
+    setService('qq',nodes.qq_channel);
+    setService('learn',nodes.learning_service,`任务 ${learnData.total_jobs ?? '—'} 项 · 记忆 ${memData.total_count ?? '—'} 条`);
 
     const dualBox = document.getElementById('devDualPmmTrackerBody');
     if (dualBox) {
       const decFault = renderFaultBannerIfAny('decisions', true);
       if (decFault) {
         dualBox.innerHTML = decFault;
+      } else if (!decData.fusion?.has_trace) {
+        dualBox.innerHTML = `<div class="ha-pmm-empty"><div><strong>暂无本轮决策轨迹</strong>
+          <p>产生有效回合后，可对照查看两条路径的参与情况、证据与最终决策。</p></div>
+          <button type="button" data-dev-nav="pmm_sys">查看组件配置 ↗</button></div>`;
       } else if (decData.api_pmm && decData.learned_pmm && decData.fusion) {
         const api = decData.api_pmm;
         const lrn = decData.learned_pmm;
@@ -1189,7 +1208,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <strong style="font-size:12.5px;color:#2C5263;">组件 B · Learned-PMM (${esc(lrn.version)})</strong>
                 <span class="envelope-badge ${lrn.participated ? 'live' : 'unavailable'}">
-                  ${lrn.participated ? `本轮已参与 · ${esc(lrn.status)}` : `权重已载入 · 未校准 (${esc(lrn.status)})`}
+                  ${lrn.participated ? `本轮已参与 · ${esc(lrn.status)}` : `未参与 · ${esc(lrn.status)}`}
                 </span>
               </div>
               <div style="font-size:11.5px;color:#4C5045;line-height:1.5;">
@@ -1206,7 +1225,7 @@
               <span class="envelope-badge ${fus.has_trace ? 'live' : 'unavailable'}">最终决策：${esc(fus.final_action)}</span>
             </div>
             <div style="font-size:11px;color:#52564A;">
-              仲裁结果：<code>${esc(fus.arbitration)}</code>（绝不将 API-PMM 与 Learned-PMM 简单平均合并） | 表达欲叠加：${esc(fus.drive_contrib)} | 验证回执：<code>${esc(fus.receipt_summary)}</code>
+              仲裁结果：<code>${esc(fus.arbitration)}</code> | 表达欲叠加：${esc(fus.drive_contrib)} | 验证回执：<code>${esc(fus.receipt_summary)}</code>
             </div>
           </div>
         `;
@@ -1228,7 +1247,7 @@
       if (devPsychDesc) {
         devPsychDesc.innerHTML = emoData.known
           ? `<div>快情绪 Valence ${emoData.valence >= 0 ? '+' : ''}${Number(emoData.valence).toFixed(3)} / Arousal ${Number(emoData.arousal).toFixed(3)}</div><div>慢心境 Valence ${emoData.mood_valence !== null && emoData.mood_valence !== undefined ? Number(emoData.mood_valence).toFixed(3) : 'null'} · 未竟动机 ${driveData.unfinished_count ?? 0} 条</div>`
-          : `<div>原版后端返回 affect_2d.fast_emotion.known = false (valence=null, arousal=null)</div><div>尚未执行对话回合，保持真实未知状态。</div>`;
+          : `<div>暂时没有可用的情绪观测。</div>`;
       }
     }
     const vPct = !devEmoFault && emoData.known && emoData.valence !== null ? Math.max(0, Math.min(100, Math.round(((Number(emoData.valence) + 1) / 2) * 100))) : 0;
@@ -1266,15 +1285,15 @@
     const devCurve = document.getElementById('devEmotionCurveContainer');
     if (devCurve) {
       const eFault = renderFaultBannerIfAny('emotion_trend', true);
-      const pts = emoData.events_points || [];
+      const pts = (emoData.events_points || []).filter(p => Number.isFinite(p.v) && Number.isFinite(p.a));
       if (eFault) {
         devCurve.innerHTML = eFault;
       } else if (pts.length === 0) {
         devCurve.innerHTML = `
           <div class="card-state-banner unavailable" style="margin-top:8px;">
             <div>
-              <strong>暂无实测情绪轨迹节点 (affect_2d.trajectory = [])</strong>
-              <div>当前角色尚无历史情绪跃迁点；原版后端未实现 24h 连续采样表，LIVE 模式下绝不根据单点或空状态捏造趋势曲线。</div>
+              <strong>还没有情绪变化记录</strong>
+              <div>出现观测点后可按事件顺序查看愉悦度和唤醒度。</div>
             </div>
           </div>
         `;
@@ -1294,7 +1313,8 @@
         const aPoly = aCoords.length > 1 ? `<polyline points="${aCoords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#DF9B52" stroke-width="2.2" stroke-dasharray="4 2"/>` : '';
         const circles = vCoords.map((c, i) => `
           <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#48632B" stroke="#fff" stroke-width="1.2"/>
-          <text x="${c.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#5D6156">事件#${i + 1}(${c.v >= 0 ? '+' : ''}${c.v.toFixed(2)})</text>
+          <circle cx="${c.x.toFixed(1)}" cy="${aCoords[i].y.toFixed(1)}" r="3" fill="#DF9B52" stroke="#fff"/>
+          ${i % Math.ceil(vCoords.length / 6) === 0 ? `<text x="${c.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#5D6156">#${i + 1}</text>` : ''}
         `).join('');
         devCurve.innerHTML = `
           <svg class="dev-curve-svg" viewBox="0 0 ${w} ${h}">
@@ -1304,6 +1324,8 @@
             <text x="30" y="${padT + 4}" text-anchor="end" font-size="10" fill="#77776D">+1.0</text>
             <text x="30" y="${padT + plotH / 2 + 4}" text-anchor="end" font-size="10" fill="#77776D">0.0</text>
             <text x="30" y="${padT + plotH + 4}" text-anchor="end" font-size="10" fill="#77776D">-1.0</text>
+            <text x="${w-18}" y="${padT+4}" font-size="10" fill="#ac6934">1</text>
+            <text x="${w-18}" y="${padT+plotH+4}" font-size="10" fill="#ac6934">0</text>
             ${vPoly}${aPoly}${circles}
           </svg>
         `;
@@ -1328,7 +1350,7 @@
             <div class="dev-drive-level">尚无活跃话题</div>
             <div class="dev-drive-desc">
               <div>Activation: <code>null</code> · Urgency: <code>null</code> · Persistence: <code>null</code></div>
-              <div>原版后端当前未产生任何会话表达流，严格保持未知状态 (null)，不以 0% 代替未知。</div>
+              <div>没有活跃话题，暂时无法估计表达倾向。</div>
             </div>
             <div class="dev-drive-tag">
               <i style="width:6px;height:6px;border-radius:999px;background:#9A9D90;display:inline-block;"></i>
@@ -1449,7 +1471,7 @@
                 <span style="width:24px;height:24px;border-radius:999px;background:rgba(126,152,96,0.16);color:#4A6031;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;font-size:11px;font-weight:700;">0</span>
                 <div style="flex:1;">
                   <div class="dev-task-title">学习与蒸馏队列</div>
-                  <div class="dev-task-sub">当前无学习任务记录 (jobs=0 · 待审阅候选 ${(learnData.candidates || []).length} 项)</div>
+                  <div class="dev-task-sub">待审阅候选 ${(learnData.candidates || []).length} 项</div>
                 </div>
               </div>
               <span class="envelope-badge ${learnSpec.cls}">空(0)</span>
@@ -1677,7 +1699,7 @@
     if (scopeLbl) {
       const page = currentMode === 'user' ? currentUserNav : currentDevNav;
       const pName = activeEnvelopes.characterProfile?.data?.name || '当前角色';
-      scopeLbl.textContent = `布局编辑模式：${currentMode === 'user' ? '用户端' : '开发端'} · 页面 [${page}] · 角色：${pName}`;
+      scopeLbl.textContent = `编辑布局 · ${SUBPAGE_META[page]?.title || (currentMode === 'user' ? '观察首页' : '开发工作台')} · ${pName}`;
     }
     ensureEditOverlaysOnCards();
     document.querySelectorAll('[data-layout-card]').forEach(c => {
@@ -1774,7 +1796,7 @@
     if (!parlorSessionId) {
       return '<div style="color:#6E7266;font-size:12.5px;">当前尚未创建或选择会话。请点击上方「+ 新建会话」或在下方直接发送消息自动创建会话。</div>';
     }
-    const msgs = parlorMessagesBySession[parlorSessionId] || [];
+    const msgs = messagesFor(parlorContext());
     if (msgs.length === 0) {
       return `<div style="color:#6E7266;font-size:12.5px;">会话 <code>${esc(parlorSessionId)}</code> 当前尚无聊天记录 (<code>GET /api/messages?session=${esc(parlorSessionId)}</code> 返回 0 条)。</div>`;
     }
@@ -1806,10 +1828,8 @@
   }
   async function readParlorMessages() {
     if (!parlorSessionId || dataSourceMode !== 'live') return;
-    const ctx = parlorContext(), result = await pmmAdapter.fetchSessionMessages(ctx.sessionId);
-    if (ctx.epoch !== contextEpoch || ctx.personaId !== currentPersonaId() || ctx.source !== dataSourceMode) return;
-    window.ParlorView.observeMessages(ctx, result);
-    if (result.ok) parlorMessagesBySession[ctx.sessionId] = result.messages;
+    const ctx = parlorContext();
+    if (!await loadHistory(ctx) || parlorSessionId !== ctx.sessionId) return;
     refreshParlorView();
   }
   async function runParlorChat(resume = false) {
@@ -1822,14 +1842,19 @@
     if (!resume && t.job_id && ['pending', 'timeout', 'observation_paused'].includes(t.status)) return;
     if (!guardWrite('parlor_send_chat', { endpoint: resume ? '/api/jobs' : '/api/chat', feedbackEl: feedback }).allowed) return;
     if (resume && !t.job_id) return;
+    if (!resume && !activeEnvelopes.characterProfile?.data?.config?.model?.trim()) {
+      t.draft = document.getElementById('inputParlorMessage')?.value ?? t.draft;
+      openModal('quick_setup'); return;
+    }
     const started = performance.now();
     if (!resume) t.draft = document.getElementById('inputParlorMessage')?.value ?? t.draft;
     const submittedDraft = t.draft;
+    if (!resume) Object.assign(t, { job_id: null, job: null, jobEnvelope: null, submitEnvelope: null, phase: '' });
     t.active = true; t.status = resume ? 'running' : 'submitting'; t.notice = ''; t.error = null;
     parlorJobState = t; refreshParlorView();
     try {
       if (!ctx.sessionId) {
-        const result = await pmmAdapter.createSession();
+        const result = await pmmAdapter.createSession(ctx.personaId);
         if (!samePersona()) { t.status = 'observation_paused'; return; }
         if (!result.ok || !result.session_id) throw new Error(result.error || '无法创建会话');
         t.active = false; t.status = 'idle'; t.draft = '';
@@ -1841,7 +1866,7 @@
       }
       if (!resume) {
         if (!t.attempt || t.attempt.text !== text) t.attempt = { text, eventId: `web_evt_${Date.now()}_${Math.random().toString(36).slice(2, 9)}` };
-        const result = await pmmAdapter.sendChatMessage(ctx.sessionId, text, t.attempt.eventId);
+        const result = await pmmAdapter.sendChatMessage(ctx.sessionId, text, t.attempt.eventId, ctx.personaId);
         t.submitEnvelope = result.envelope;
         if (!result.ok || !result.job_id) throw new Error(result.error || '消息提交未取得任务结果');
         t.job_id = result.job_id; t.submittedDraft = submittedDraft; t.status = 'queued';
@@ -1855,20 +1880,31 @@
       t.jobEnvelope = result.envelope; t.job = result.job || t.job;
       if (!result.ok) {
         t.error = result.error;
+        if (result.status === 'missing') {
+          t.job_id = null; t.status = 'failed'; t.notice = result.error;
+          await loadHistory(ctx);
+          return;
+        }
         t.status = result.status === 'observation_paused' ? 'observation_paused' : result.status === 'timeout' ? 'timeout' : result.job ? 'failed' : 'pending';
         return;
       }
       t.status = 'done';
+      const receipt = result.result || result.job?.result;
+      t.notice = window.ParlorView.receiptText(receipt);
       if (t.draft === (t.submittedDraft ?? submittedDraft)) t.draft = '';
       t.attempt = null;
-      const messages = await pmmAdapter.fetchSessionMessages(ctx.sessionId);
+      const messages = await loadHistory(ctx);
       if (!samePersona()) return;
-      window.ParlorView.observeMessages(ctx, messages);
-      if (messages.ok) parlorMessagesBySession[ctx.sessionId] = messages.messages;
-      else t.notice = '处理已完成，但消息历史暂时读取失败；可点击刷新历史。';
+      if (messages && !messages.ok) t.notice += ' 历史读取失败，请刷新历史。';
       await tryHydrateFromLiveServer(activeScope, { preserveSubpageDom: true, skipSessionMessages: true });
     } catch (error) {
-      t.status = 'failed'; t.error = error.message || String(error); t.notice = `处理失败，草稿已保留：${t.error}`;
+      if (t.status === 'done') {
+        t.notice += ' 页面刷新失败，请核对历史，无需重复发送。';
+      } else {
+        t.status = t.job_id ? 'pending' : 'failed';
+        t.error = error.message || String(error);
+        t.notice = t.job_id ? '暂未取得任务结果，可继续查看进度。' : `提交未确认，草稿已保留。${t.error}`;
+      }
     } finally {
       t.active = false; t.elapsed_ms = Math.round(performance.now() - started);
       if (samePersona()) { parlorJobState = window.ParlorView.thread(parlorContext()); refreshParlorView(); }
@@ -1932,7 +1968,7 @@
     if (mode === 'user' && navKey === 'experiences') return window.LifeViews.experienceCards(env, mode, visualContext());
     if (mode === 'user' && navKey === 'growth') return window.LifeViews.growthCards(env, mode, visualContext());
     if (navKey === 'rel_net') return window.RelationView.cards(env, mode, visualContext());
-    if (mode === 'user' && navKey === 'parlor') return window.ParlorView.cards(env, mode, parlorContext(), parlorMessagesBySession[parlorSessionId] || []);
+    if (mode === 'user' && navKey === 'parlor') return window.ParlorView.cards(env, mode, parlorContext(), messagesFor(parlorContext()));
 
     // -------------------------------------------------------------------------
     // 1. psych_state: 当前心理状态（快慢层结构 + 认知状态 + 24类目录）
@@ -1946,7 +1982,7 @@
     // -------------------------------------------------------------------------
     if (navKey === 'emo_drive') {
       const motives = driveData.unfinished_motives || [];
-      const pts = emoData.events_points || [];
+      const pts = (emoData.events_points || []).filter(p => Number.isFinite(p.v) && Number.isFinite(p.a));
       return [
         {
           id: `${mode}_drive_c1`,
@@ -3005,6 +3041,7 @@
     const cards = buildDomainSpecificCards(mode, navKey);
 
     box.dataset.mountedSignature = mountSignature;
+    box.dataset.page = navKey;
     box.innerHTML = `
       <div class="subpage-header-bar">
         <div>
@@ -3048,6 +3085,9 @@
   }
 
   function switchMode(mode, persist = true) {
+    if (mode === currentMode || layoutEditActive) return;
+    window.Veranda.closeMenu();
+    window.scrollTo(0, 0);
     window.PsychViz?.close();
     window.MemoryGraphView?.unmount();
     window.RelationView?.unmount();
@@ -3074,6 +3114,7 @@
       try { localStorage.setItem('huaian_ui_shell_mode', currentMode); } catch (_) {}
     }
     refreshAllViews({ preserveSubpageDom: false });
+    if (currentMode === 'user' && currentUserNav === 'parlor' && parlorSessionId) readParlorMessages();
   }
 
   async function switchUserNav(target) {
@@ -3081,6 +3122,8 @@
     window.RelationView?.unmount();
     window.PsychViz?.close();
     currentUserNav = target || 'observe';
+    if (currentUserNav !== 'parlor') document.getElementById('userShellViewport').classList.remove('ha-focus-chat');
+    window.scrollTo(0, 0);
     document.querySelectorAll('[data-user-nav]').forEach(btn => {
       if (btn.classList.contains('user-nav-item')) {
         btn.classList.toggle('active', btn.dataset.userNav === currentUserNav);
@@ -3097,10 +3140,8 @@
     } else {
       if (observeView) observeView.hidden = true;
       if (userSubpageBox) userSubpageBox.hidden = false;
-      if (currentUserNav === 'parlor' && dataSourceMode === 'live' && parlorSessionId) {
-        await readParlorMessages();
-      }
       renderSubpage('user', currentUserNav, { preserveSubpageDom: false });
+      if (currentUserNav === 'parlor' && dataSourceMode === 'live' && parlorSessionId) await readParlorMessages();
     }
   }
 
@@ -3109,6 +3150,7 @@
     window.RelationView?.unmount();
     window.PsychViz.close();
     currentDevNav = target || 'overview';
+    window.scrollTo(0, 0);
     document.querySelectorAll('.dev-overview-pill, .dev-nav-link').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.devNav === currentDevNav);
     });
@@ -3138,16 +3180,16 @@
   }
 
   function refreshAllViews(opts = {}) {
-    renderUserHomeDynamicCards();
-    renderDeveloperOverviewDynamicCards();
+    if (currentMode === 'user' && currentUserNav === 'observe') renderUserHomeDynamicCards();
+    else if (currentMode === 'developer' && currentDevNav === 'overview') renderDeveloperOverviewDynamicCards();
+    else syncIdentity();
     if (currentMode === 'user' && currentUserNav !== 'observe') {
       renderSubpage('user', currentUserNav, { preserveSubpageDom: Boolean(opts.preserveSubpageDom) });
     }
     if (currentMode === 'developer' && currentDevNav !== 'overview') {
       renderSubpage('developer', currentDevNav, { preserveSubpageDom: Boolean(opts.preserveSubpageDom) });
     }
-    ensureEditOverlaysOnCards();
-    applySavedLayoutsForCurrentView();
+    if (!layoutEditActive) { ensureEditOverlaysOnCards(); applySavedLayoutsForCurrentView(); }
     window.PsychViz?.refresh(activeEnvelopes, `${currentPersonaId()}:${dataSourceMode}:${contextEpoch}`);
   }
 
@@ -3181,6 +3223,9 @@
   }
 
   const MODAL_HANDLERS = {
+    new_friend: env => window.Companion.wizard(env),
+    quick_setup: env => window.Arrival.view(env,'setup'),
+    backup: env => window.Arrival.view(env,'backup'),
     persona_manager(env) {
       return { title: '管理角色', badgeClass: env.mode === 'mock' ? 'mock' : 'live',
         badgeText: env.mode === 'mock' ? '演示模式' : '本地角色档案', html: window.PersonaManager.render(env) };
@@ -3192,13 +3237,13 @@
       const isMock = env.mode === 'mock';
       return {
         title: '切换角色',
-        badgeClass: isMock ? 'mock' : 'live',
-        badgeText: isMock ? 'MOCK 演示角色目录' : `LIVE 角色目录 (${catalog.length} 个主体)`,
+        badgeClass: isMock ? 'mock' : env.characterProfile?.status === 'success' ? 'live' : 'unavailable',
+        badgeText: isMock ? 'MOCK 演示角色目录' : env.characterProfile?.status === 'success' ? `本地 · ${catalog.length} 位角色` : '角色目录不可用',
         html: `
           <div style="display:flex;flex-direction:column;gap:12px;" data-modal-key="role_switcher">
             <div style="padding:10px 12px;border-radius:10px;background:rgba(126,152,96,0.12);border:1px solid rgba(126,152,96,0.3);font-size:12.5px;">
-              <div><strong>当前激活主体：</strong><span style="color:#2E4418;font-weight:700;">${esc(charData.name || '未命名')}</span> (ID: <code>${esc(charData.id || '--')}</code> · 档案 rev <code>${esc(charData.revision ?? 0)}</code> · 构念版本 <code>v${esc(persData.version ?? 0)}</code>)</div>
-              <div style="font-size:11.5px;color:#55594E;margin-top:3px;">说明：角色列表直接读取自后端 <code>/api/state → personas</code>。切换角色将调用 <code>POST /api/persona/activate</code> 并重新同步人格、情绪、表达欲、记忆、经历与会话缓存。</div>
+              <div><strong>当前角色　${esc(charData.name || '待读取')}</strong></div>
+              <div style="font-size:12px;margin-top:4px;">切换后将同步对应的会话、记忆和心理状态。每位角色的草稿单独保留。</div>
             </div>
             <div id="modalRoleListContainer" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;">
               ${catalog.length === 0
@@ -3455,6 +3500,7 @@
     };
   });
 
+  let previousModalFocus = null;
   function openModal(key) {
     const backdrop = document.getElementById('shellModalBackdrop');
     const titleEl = document.getElementById('shellModalTitle');
@@ -3462,6 +3508,10 @@
     const badgeEl = document.getElementById('shellModalBadge');
     if (!backdrop || !titleEl || !bodyEl) return;
 
+    if (backdrop.hidden) {
+      previousModalFocus = document.activeElement;
+      for (const id of ['userShellViewport','devShellViewport']) document.getElementById(id).inert = true;
+    }
     currentOpenModalKey = key || 'unknown';
     const env = activeEnvelopes || {};
     const handler = MODAL_HANDLERS[key];
@@ -3482,6 +3532,7 @@
         </div>
       `;
       backdrop.hidden = false;
+      document.getElementById('shellModalCloseBtn').focus();
       return;
     }
 
@@ -3492,13 +3543,20 @@
       badgeEl.textContent = spec.badgeText || 'LIVE';
     }
     bodyEl.innerHTML = spec.html;
+    bodyEl.scrollTop = 0;
     backdrop.hidden = false;
+    document.getElementById('shellModalCloseBtn').focus();
   }
 
   function closeModal() {
+    if(window.Arrival?.busy()||window.Companion?.busy())return;
     currentOpenModalKey = null;
     const backdrop = document.getElementById('shellModalBackdrop');
     if (backdrop) backdrop.hidden = true;
+    for (const id of ['userShellViewport','devShellViewport']) document.getElementById(id).inert = false;
+    previousModalFocus?.focus({preventScroll:true});
+    previousModalFocus = null;
+    const key=document.getElementById('arrKey'); if(key)key.value='';
   }
 
   // ---------------------------------------------------------------------------
@@ -3744,12 +3802,20 @@
       // -----------------------------------------------------------------------
       // P0-01: Parlor Session Creation, Switching & Real Chat Message Sending
       // -----------------------------------------------------------------------
+      if (e.target.closest('#haFocusChat')) {
+        const button = e.target.closest('#haFocusChat');
+        const focused = document.getElementById('userShellViewport').classList.toggle('ha-focus-chat');
+        button.setAttribute('aria-pressed', String(focused));
+        button.textContent = focused ? '退出专注' : '专注对话';
+        return;
+      }
       if (e.target.closest('#btnFillParlorDemoText')) {
         const inp = document.getElementById('inputParlorMessage');
         const t = window.ParlorView.thread(parlorContext());
         if (inp && !t.active) {
+          if (inp.value.trim()) { inp.focus(); return; }
           inp.value = '你好，今天在夏日廊下看到远处的云，你在想什么呢？';
-          t.draft = inp.value; inp.focus();
+          t.draft = inp.value; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.focus();
         }
         return;
       }
@@ -3760,12 +3826,12 @@
         if (!guardWrite('parlor_create_session', { endpoint: '/api/session', feedbackEl: statusEl }).allowed) return;
         t.creating = true; refreshParlorView();
         try {
-          const res = await pmmAdapter.createSession();
+          const res = await pmmAdapter.createSession(ctx.personaId);
           if (ctx.epoch !== contextEpoch || ctx.personaId !== currentPersonaId() || ctx.source !== dataSourceMode) return;
           if (!res.ok || !res.session_id) { t.notice = `创建会话失败：${res.error || '未取得会话标识'}`; return; }
           parlorSessionId = res.session_id;
           parlorSessionsByPersona[ctx.personaId] = res.session_id;
-          parlorMessagesBySession[res.session_id] = [];
+          historyByThread.set(historyKey(parlorContext()), []);
           window.ParlorView.thread(parlorContext()).registered = true;
           window.PsychViz.close();
           refreshParlorView();
@@ -4515,6 +4581,7 @@
 
       if (e.target.closest('#btnExpandEmotionCard')) {
         emotionExpanded = !emotionExpanded;
+        document.getElementById('btnExpandEmotionCard').textContent = emotionExpanded ? '收起' : '展开 ⤢';
         renderUserHomeDynamicCards();
         return;
       }
@@ -4533,6 +4600,7 @@
 
       const uNav = e.target.closest('[data-user-nav]');
       if (uNav && !layoutEditActive) {
+        if (currentMode === 'user' && currentUserNav === uNav.dataset.userNav) { window.scrollTo(0,0); return; }
         if (currentMode !== 'user') switchMode('user');
         await switchUserNav(uNav.dataset.userNav);
         return;
@@ -4540,6 +4608,7 @@
 
       const dNav = e.target.closest('[data-dev-nav]');
       if (dNav && !layoutEditActive) {
+        if (currentMode === 'developer' && currentDevNav === dNav.dataset.devNav) { window.scrollTo(0,0); return; }
         if (currentMode !== 'developer') switchMode('developer');
         switchDevNav(dNav.dataset.devNav);
         return;
@@ -4655,7 +4724,7 @@
   }
 
   window.__HUAIAN_PHASE20_SHELL__ = {
-    version: '3.0-ui-repair1',
+    version: '3.2-veranda',
     baseline: '2.3.1-minfix-handoff',
     pmmAdapter,
     mockAdapter,
@@ -4687,15 +4756,25 @@
     getHydrationCounters: () => ({ hydrateSeq, latestAppliedHydrateSeq, contextEpoch, personaSwitchInFlight }),
     getParlorState: () => ({
       session_id: parlorSessionId,
-      messages: parlorMessagesBySession[parlorSessionId] || [],
+      messages: messagesFor(parlorContext()),
       job_state: window.ParlorView.thread(parlorContext())
     })
   };
 
   function boot() {
     initEventListeners();
-    refreshAllViews({ preserveSubpageDom: false });
-    tryHydrateFromLiveServer().then(() => {
+    // Initial placeholders must not read as observations or demo role data.
+    document.getElementById('observeHomeView').setAttribute('aria-busy','true');
+    document.getElementById('userShellViewport').setAttribute('data-starting','');
+    tryHydrateFromLiveServer().finally(() => {
+      document.getElementById('observeHomeView').removeAttribute('aria-busy');
+      document.getElementById('userShellViewport').removeAttribute('data-starting');
+      const jump=new URLSearchParams(location.hash.slice(1)), owner=currentPersonaId();
+      if(new URLSearchParams(location.search).get('mini')==='1' && jump.get('owner')===owner &&
+          activeEnvelopes.characterProfile?.data?.sessions?.some(s=>s.scope==='private:web:owner' && s.id===jump.get('sid'))){
+        parlorSessionId=jump.get('sid');parlorSessionsByPersona[owner]=parlorSessionId;
+      }
+      window.Companion.start();
       pollingScheduler.scheduleNext();
     });
   }

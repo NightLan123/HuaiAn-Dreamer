@@ -36,6 +36,7 @@ trait_prior 是锁定的长期人格；emotion_state 是当前模拟状态。exp
 样例只示范语气和语用，不把其中别人的经历当成自己的经历。人格源记录是训练材料，不等于AI真的过过那个人的人生。
 允许一句话或一两个字就结束，不自动加热情开场、服务式结尾、长篇安慰或反问。只在当前语境合适时使用短句。
 character.self_reference 是第一人称自称，character.initial_personality 与 seed 是用户设置的初始角色设定，结合实际人格证据使用；它们不是已发生经历或测量结果。name 是当前名称，旧记录中的名字不覆盖它。
+记忆 excerpt 表示节选，evidence_in_content 标记本条 content 中的证据范围，末端不含。不要补写节选以外的经历。
 role_entries 是最新人设按当前话题选取的原文条目；按其来源性质使用，作者写的经历属于角色设定，不是已发生的双方会话。未选取的资料未知，不自行补全或读取历史版本。
 角色生活背景问题应依据本轮已返回的设定回答，不用通用AI身份否定给定职业或履历。experience_reflection 仅为低权重、可变化的经历倾向，不能覆盖 owner_setting 身份事实；没有相关资料时自然说明不确定。
 按style.max_chars的风格预算表达（为空时自然选择长度），需要完成的复杂任务优先。不要自称真人或拥有真实主观感受。
@@ -364,7 +365,9 @@ class Engine(MemoryOperations,PMMVersions):
             from . import token_ledger
             ledger_context=token_ledger.begin(self.journal,run)
             try:
-                result=self._turn(sid,text,mark,person_override,telemetry)
+                from .prompt_compiler import budget
+                with budget(self.config.get().get('economy',False)):
+                    result=self._turn(sid,text,mark,person_override,telemetry)
                 durations=timing()
                 run.setdefault('timing',{}).update({k:v for k,v in durations.items() if k!='stages'})
                 run.update(status='INTERRUPTED_AFTER_ACK' if result.get('trace',{}).get('partial_delivery') else 'COMPLETED',ended_at=now(),memory_commit_status='PREFIX_COMMITTED' if result.get('trace',{}).get('partial_delivery') else 'COMMITTED',stages=durations['stages'],calls=run.get('prospective_calls',[])+[r for client in telemetry['clients'] for r in getattr(client,'calls',[])])
@@ -432,7 +435,8 @@ class Engine(MemoryOperations,PMMVersions):
                 affect_base=current_view(self.store,p,{'id':'read','text':text,'scope':session['scope'],'person':person,'session_id':sid},run['started_at']);activity=af.compatibility(affect_base)
             others=self.store.meta('pmm_interlocutors');other=ensure_profile(others.get(other_key,empty_profile(other_key,person)), 'model_of_other')
             for field in other['psychology']['features'].values():field['scope']='model_of_other'
-            history_rows=self.store.history(sid,24);history=bounded_history(history_rows)
+            from .prompt_compiler import economic
+            history_rows=self.store.history(sid,24);history=bounded_history(history_rows,1800 if economic() else 6000)
             progress('1 / 6 · 大模型理解消息')
             from .boundaries import cues
             from .validation import validated_call
@@ -446,14 +450,21 @@ class Engine(MemoryOperations,PMMVersions):
                 'relationship_schema':{'interactions':relation.get('interactions',0)} if entry_light else relation,
                 'identity_context':self.people.context(session['scope'],person),'boundaries':profile_condition(prompt_profile)['boundaries'],
                 'boundary_states':boundary_states,'visual_observation':telemetry.get('media')}
-            from .prompt_compiler import runtime_persona
+            from .prompt_compiler import runtime_persona,prompt_json
+            if full and not entry_light:
+                # Current dyad values and substantiated social information stay
+                # in view. Omit only the historical telemetry of those scores.
+                rel=copy.deepcopy(relation)
+                if isinstance(rel.get('dyad'),dict):
+                    rel['dyad'].pop('trajectory',None)
+                entry_context['relationship_schema']=rel
             entry_role=runtime_persona(persona_view['generator_view'],query=text,purpose='understanding')
             entry_ids=set(persona_view['generator_view']['role_context']['entry_ids'])
             entry_context['role_identity']={'name':entry_role.get('name'),'version_id':persona_view['version_id'],
                 'relevant_facts':[r for r in entry_role.get('role_entries',[]) if r['id'] in entry_ids],
                 'instruction':'以当前角色为被称呼者理解输入；未提供的履历未知，不默认无业或以通用AI身份替代角色。'}
             u=validated_call(provider,[{'role':'system','content':UNDERSTAND+'\n可附 events:[{kind,summary,quote}] 表示多个事件；quote必须逐字来自当前输入。无需额外模型调用。'},
-                {'role':'user','content':dumps(entry_context)}],understand,run['validation'])
+                {'role':'user','content':prompt_json(entry_context)}],understand,run['validation'])
             withdrawal=u.get('contact_withdrawal',{})
             if ':qq:' in session['scope'] and isinstance(withdrawal,dict) and withdrawal.get('stop') is True and withdrawal.get('quote') and withdrawal['quote'] in text:
                 self.social.withdraw(session['scope'],person,withdrawal['quote'])
@@ -897,7 +908,7 @@ class Engine(MemoryOperations,PMMVersions):
                 parts,check=xp.trim_excess(parts,interaction_plan)
                 return '\n'.join(parts),parts,protocol,check
             if decision['action']!='silence':
-                messages=[{'role':'system','content':REALIZE+'\n条件：'+dumps(conditions)},*generation_history,{'role':'user','content':raw_input}]
+                messages=[{'role':'system','content':REALIZE+'\n条件：'+prompt_json(conditions)},*generation_history,{'role':'user','content':raw_input}]
                 reply,reply_parts,expression_protocol,expression_check=parse_expression(provider.complete(messages))
             expression_elapsed=round((time.monotonic()-expression_started)*1000,3)
             run.update(candidate_status='GENERATED',candidate_chars=len(reply),candidate_digest=hashlib.sha256(reply.encode()).hexdigest());self.journal.save(run)
@@ -941,7 +952,7 @@ class Engine(MemoryOperations,PMMVersions):
                         original_config=getattr(provider,'config',None)
                         try:
                             if isinstance(original_config,dict):provider.config={**original_config,'json_repair':False}
-                            result=provider.complete([{'role':'system','content':ACTION_CHECK_PROMPT},{'role':'user','content':dumps(checker_context)}],structured=True)
+                            result=provider.complete([{'role':'system','content':ACTION_CHECK_PROMPT},{'role':'user','content':prompt_json(checker_context)}],structured=True)
                             semantic=candidate_check(result,decision,reply,check_context)
                             checked.update(semantic,local_checks=local['local_checks'])
                             checked['role_consistency']={**role_review,'status':('passed' if role_review['evidence_status']=='available' else 'reviewed_without_matching_facts') if role_review['required'] and semantic.get('compliant') and result.get('compliant') else ('repair_required' if semantic.get('disposition')=='REPAIR_CANDIDATE' else 'unresolved') if role_review['required'] else 'not_required'}
@@ -981,8 +992,8 @@ class Engine(MemoryOperations,PMMVersions):
                         'response_policy':decision.get('response_policy'),'boundary_requirements':conditions.get('boundary_requirements',{})}
                     repair_task={'input':text,'candidate':reply,'inspection':checked,'hard_constraints':check_context['hard_constraints'],'actual_tool_receipts':[]}
                     reply,reply_parts,expression_protocol,expression_check=parse_expression(provider.complete([
-                        {'role':'system','content':REALIZE+'\n条件：'+dumps(repair_conditions)},
-                        {'role':'user','content':'[CANDIDATE_REPAIR_V221] 修正已证实的问题，完成原任务；可以同时回答和反问。只输出实际回复。\n'+dumps(repair_task)}]))
+                        {'role':'system','content':REALIZE+'\n条件：'+prompt_json(repair_conditions)},
+                        {'role':'user','content':'[CANDIDATE_REPAIR_V221] 修正已证实的问题，完成原任务；可以同时回答和反问。只输出实际回复。\n'+prompt_json(repair_task)}]))
                 run.update(candidate_status='VALIDATED',candidate_chars=len(reply),candidate_digest=hashlib.sha256(reply.encode()).hexdigest());self.journal.save(run)
             else:run['candidate_status']='NO_ACTION'
             interaction_plan['realization']={'protocol':expression_protocol,'generated_bubbles':len(reply_parts),'check':expression_check,
@@ -1009,7 +1020,7 @@ class Engine(MemoryOperations,PMMVersions):
                     if full:
                         from .prompt_compiler import feedback as compile_feedback
                         feedback_context=compile_feedback(feedback_context)
-                    feedback=feedback_provider.complete([{'role':'system','content':FEEDBACK},{'role':'user','content':dumps(feedback_context)}],structured=True)
+                    feedback=feedback_provider.complete([{'role':'system','content':FEEDBACK},{'role':'user','content':prompt_json(feedback_context)}],structured=True)
                     feedback=validate_feedback(feedback)
                     target={k:clamp(feedback['self_appraisal'][k],-1 if k=='valence' else 0,1) for k in STATE_KEYS}
                     self_report,self_gate=learn.live_report(self,'self',feedback.get('self_observations',{}),session)
@@ -1018,7 +1029,7 @@ class Engine(MemoryOperations,PMMVersions):
                     newother,_=apply_distillation(other,other_report,[user_record] if other_gate['allowed'] else [],source='observed')
                     if c['pmm28']['mode']!='active' and other_gate['allowed'] and other_gate['mode']=='automatic':newother,_=tr.review(newother,True,strength=other_gate['strength'])
                 except (ProviderError,ValueError,TypeError,KeyError,TimeoutError,ConnectionError):
-                    feedback={};target=activity['emotion'];newp=p;newother=other;warning='回复已生成；本轮反馈解析失败，仅保存对话与经历编码，不更新心理假设。'
+                    feedback={};target=activity['emotion'];newp=p;newother=other;warning='本轮反馈未完成，已保留对话与经历编码，未使用该反馈更新心理假设。'
             # Learning feedback is not an action validator. Validation already happened
             # against the frozen decision immediately after generation.
             # Post-action feedback is evidence/learning only. It cannot overwrite
@@ -1117,6 +1128,14 @@ class Engine(MemoryOperations,PMMVersions):
                 if pmm28_trace and 'components' in pmm28_trace and 'expressive_drive' in pmm28_trace['components']:
                     pmm28_trace['components']['expressive_drive']['payload']=copy.deepcopy(drive_result)
                 run['expressive_drive']=copy.deepcopy(drive_result)
+            notices=[]
+            if pmm28_api_failure and cognitive_route.get('call_A'):
+                notices.append('PMM-A 复评不可用，沿用前次有效证据' if decoded.get('reappraisal_failure')
+                               else 'PMM-A 未取得有效评价，已使用本地后备结果')
+            if (proposal_discussion or {}).get('b_status')=='failed':
+                notices.append('PMM-B 协商未成功，已采用本地方案')
+            if notices:
+                warning='。'.join(notices+[warning] if warning else notices)
             trace={'turn_id':turn_id,'session_id':sid,'identity_id':p['id'],'model':c['model'],'llm_protocol':c['provider'],'pmm_mode':self.mode(),'pmm_backend':'api' if decoded.get('mode')=='api' else self.model.backend,'pmm_model':c['pmm']['api']['model'] if decoded.get('mode')=='api' else self.model.info()['model_id'],'pmm_before_sha256':digest(self.model.export()),'pmm_after_sha256':digest(candidate.export()),'api_calls':getattr(provider,'calls',[]),'pmm_api_calls':[call for client in telemetry['clients'][1:] for call in getattr(client,'calls',[])],'scope':session['scope'],'person':person,
                    'turn_context':telemetry['turn_context'],'timing':telemetry['timing'](),'event_packet':event_packet,'cognitive_route':cognitive_route,'persona_version_id':persona_view['version_id'],'proposal_discussion':proposal_discussion,'visual_observation':telemetry.get('media') if decision['action'] not in ('silence','decline','unknown') else [],'consolidation_deferred':deferred,'critical_event':bool(critical),'deliberation':deliberation,'registry_contract':CONTRACT,'relationship_update':dyad_report,'understanding':u,'decision':decision,'projections':views,'rounds':rounds,'decoded':decoded,'style':style,
                    'style_actual':style_vector(reply),'style_retry':style_retry,'style_over_budget':bool(style['max_chars'] and len(reply)>style['max_chars']),
