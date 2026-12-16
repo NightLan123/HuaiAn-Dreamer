@@ -1,9 +1,9 @@
 {
   "name": "HuaiAn Dreamer",
-  "release": "initial-source-20261127",
+  "release": "veranda-3.2-local",
   "version": "2.8.3-dev",
-  "date": "2026-11-27",
-  "channel": "initial-public-source",
+  "date": "2026-12-16",
+  "channel": "local-desktop-preview",
   "contains_runtime_data": false,
   "contains_credentials": false,
   "contains_git_history": false,
@@ -11,5 +11,9 @@
   "frontend_build_required": false,
   "known_limitations": "docs/KNOWN_LIMITATIONS.md",
   "checks": "PUBLIC_RELEASE_CHECKS.json",
-  "license": "not-designated"
+  "license": "not-designated",
+  "base_release": "veranda-3.1.1-local",
+  "ui_version": "3.2",
+  "notes": "新版使用说明.md",
+  "audit": "docs/HuaiAn_3.2_Verification.md"
 }

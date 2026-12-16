@@ -42,7 +42,7 @@ DEFAULT_CONFIG = {
     'pmm281': {'mode':'full','b_policy':'auto','b_share_a':True,'b_api':{}},
     'persona_name': '未央',
     'persona_seed': '你叫未央。表达自然、克制，有好奇心和自己的判断。重视诚实与相互尊重；可以不同意，也可以承认不知道。初始没有虚构的人生经历。通过真实对话积累认识与关系。',
-    'retrieval_k': 8, 'online_learning': True, 'max_retrieval_rounds': 1,
+    'economy': False, 'retrieval_k': 8, 'online_learning': True, 'max_retrieval_rounds': 1,
     'cognition': {'mode':'adaptive','assessment_timeout':30},
     'turn_taking': {'enabled':True,'debounce_seconds':1.5,'max_wait_seconds':12,'decision_timeout_seconds':3},
     'group_attention': {'enabled':False,'allow_unmentioned_reply':False,'per_minute':8,'sample_every':5,'context_chars':6000,'watched_terms':[]},
@@ -200,6 +200,7 @@ class Config:
         if type(m['timeout']) not in (int,float) or not math.isfinite(m['timeout']) or not 10<=m['timeout']<=300:raise ValueError('PMM 超时应为 10–300 秒的数值')
         if not isinstance(m['api_key'],str) or any(ch in m['api_key'] for ch in ('\r','\n')):raise ValueError('PMM 密钥格式无效')
         if not isinstance(c['model'], str) or len(c['model']) > 150: raise ValueError('模型名称无效')
+        if type(c.get('economy',False)) is not bool:raise ValueError('经济模式应为布尔值')
         if type(c['retrieval_k']) is not int or not 1 <= c['retrieval_k'] <= 20: raise ValueError('检索数应为 1–20 的整数')
         if type(c['timeout']) not in (int,float) or not math.isfinite(c['timeout']) or not 10 <= c['timeout'] <= 300: raise ValueError('超时应为 10–300 秒的数值')
         if type(c['max_retrieval_rounds']) is not int or not 0 <= c['max_retrieval_rounds'] <= 2: raise ValueError('重新检索轮数应为 0–2 的整数')
@@ -218,7 +219,7 @@ class Config:
             raise ValueError('启用 QQ 前请至少填一个允许联系的 QQ 号或群号')
         if c['qq']['enabled'] and not (c['qq']['inbound_token'] or c['qq']['hmac_secret']):
             raise ValueError('启用 QQ 前请配置事件验证令牌')
-        for key, limit in [('persona_name', 40), ('persona_seed', 8000)]:
+        for key, limit in [('persona_name', 60), ('persona_seed', 8000)]:
             if not isinstance(c[key], str) or not c[key].strip() or len(c[key]) > limit:
                 raise ValueError('人格名称或初始描述无效')
 

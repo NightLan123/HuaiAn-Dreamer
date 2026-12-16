@@ -1,5 +1,7 @@
 # HuaiAn Dreamer · 槐安梦客
 
+> Local preview 3.2 includes a shared connection form, optional history budgets, compressed backups, guided profile creation and a Windows tray launcher. See [setup and verification](docs/HuaiAn_3.2_Verification.md).
+
 **A research-oriented framework for persistent AI personality, affect,
 memory, and motivation.**
 

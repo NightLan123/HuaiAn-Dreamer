@@ -1,43 +1,59 @@
 {
-  "release": "initial-source-20261127",
-  "date": "2026-11-27",
+  "release": "veranda-3.2-local",
+  "date": "2026-12-16",
   "checks": [
     {
-      "name": "public_allowlist_and_sensitive_marker_scan",
-      "status": "PASS",
-      "findings": 0
-    },
-    {
-      "name": "syntax_only_no_application_execution",
-      "status": "PASS",
-      "files": {
-        "python": 102,
-        "javascript": 30,
-        "json": 4
-      }
-    },
-    {
-      "name": "frontend_static_resource_paths",
-      "status": "PASS",
-      "references": 51
-    },
-    {
-      "name": "static_markup_preserves_runtime_element_ids",
+      "name": "source-syntax-and-static-assets",
       "status": "PASS"
     },
     {
-      "name": "local_python_import_paths",
+      "name": "python-regressions-22",
       "status": "PASS"
     },
     {
-      "name": "pmm_behavioral_source_matches_working_copy",
-      "status": "PASS",
-      "exception": "thinking.py: documentation link only"
+      "name": "node-transport-and-role-manager",
+      "status": "PASS"
     },
     {
-      "name": "application_browser_cloud_qq_training_behavior",
+      "name": "dom-29-pages-and-workflows",
+      "status": "PASS"
+    },
+    {
+      "name": "chromium-setup-chat-backup-restore-wizard-mini-mobile",
+      "status": "PASS"
+    },
+    {
+      "name": "linux-bootstrap-clean-venv",
+      "status": "PASS"
+    },
+    {
+      "name": "offline-prompt-counts-5-scenarios-3-repeats",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop-callbacks-using-mocks",
+      "status": "PASS"
+    },
+    {
+      "name": "no-runtime-files-added",
+      "status": "PASS"
+    },
+    {
+      "name": "Windows-WinGet-tray-and-Edge",
+      "status": "NOT RUN"
+    },
+    {
+      "name": "macOS",
+      "status": "NOT RUN"
+    },
+    {
+      "name": "live-models-QQ-audio-and-training",
+      "status": "NOT RUN"
+    },
+    {
+      "name": "private-personas-and-usage-bills",
       "status": "NOT RUN"
     }
   ],
-  "scope": "Packaging and static checks only; no claims of full functional acceptance."
+  "scope": "Local synthetic app only. No external model services."
 }

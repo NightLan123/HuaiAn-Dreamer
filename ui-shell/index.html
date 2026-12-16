@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="app-build" content="__APP_BUILD__" />
-  <title>槐安梦客 | 数字生命观察与研究管理 — UI Shell Phase 2.0</title>
+  <title>槐安梦客 · HuaiAn Dreamer</title>
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/global.css" />
   <link rel="stylesheet" href="/src/styles/user-theme.css" />
@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="/src/visualizations/life-views.css" />
   <link rel="stylesheet" href="/src/visualizations/dev-workbench.css" />
   <link rel="stylesheet" href="/src/visualizations/connection-settings.css" />
+  <link rel="stylesheet" href="/src/styles/veranda.css" />
+  <link rel="stylesheet" href="/src/styles/arrival.css" />
   <script src="/src/contracts/DataEnvelope.js"></script>
   <script src="/src/adapters/mockFallbackData.js"></script>
   <script src="/src/adapters/MockAdapter.js"></script>
@@ -32,46 +34,29 @@
     <div id="layoutEditFloatingBar" class="layout-edit-floating-bar" hidden>
       <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#48602D;">
         <svg class="lucide-icon" width="16" height="16" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <span id="layoutEditScopeLabel">布局编辑模式：用户端 · 观察首页 · 角色：当前角色</span>
+        <span id="layoutEditScopeLabel">编辑当前页面布局</span>
       </span>
       <span style="font-size:12px;color:#666A5E;">可拖拽卡片交换位置，或点击卡片右上角切换「标准 / 宽卡 / 高卡」尺寸</span>
       <button type="button" id="btnSaveLayout" class="layout-bar-btn save">保存个人布局</button>
       <button type="button" id="btnResetLayout" class="layout-bar-btn reset">恢复默认布局</button>
-      <button type="button" id="btnCancelLayout" class="layout-bar-btn cancel">完成 / 退出</button>
+      <button type="button" id="btnCancelLayout" class="layout-bar-btn cancel">取消编辑</button>
     </div>
 
     <!-- ===================================================================== -->
     <!-- WORKSPACE 1: 用户端 (User Mode — 数字生命空间 · 100% 全屏适配)          -->
     <!-- ===================================================================== -->
     <div class="user-shell-viewport" id="userShellViewport">
-      <img
-        src="/public/assets/user_home_background.png"
-        alt="日式夏日田舍背景"
-        class="user-scene-bg"
-      />
-      <div class="user-left-rail-backdrop" aria-hidden="true"></div>
-      <img
-        src="/public/assets/decorations/foreground_hydrangea_bl.png"
-        alt=""
-        aria-hidden="true"
-        class="user-fg-hydrangea"
-      />
-
       <!-- 顶部导航栏：品牌 + 磨砂玻璃双标签切换器 + 角色/数据源切换 + 编辑布局 + 搜索/通知/设置 -->
       <header class="user-topbar" role="banner">
         <div class="user-brand-group">
-          <span class="user-brand-leaf" aria-hidden="true">
-            <svg class="lucide-icon" width="30" height="30" viewBox="0 0 24 24">
-              <path d="M12 20v-8" stroke="#6B7D4E" stroke-width="2"/>
-              <path d="M12 14C7.5 14 4 10.5 4 6c4.5 0 8 3.5 8 8Z" fill="#8B9D69" stroke="#6B7D4E" stroke-width="1.6"/>
-              <path d="M12 12c4-0.5 7.5-3.5 8-7.5-4.5 0-7.5 3-8 7.5Z" fill="#A6B785" stroke="#6B7D4E" stroke-width="1.6"/>
-            </svg>
-          </span>
-          <span class="user-brand-title">槐安梦客</span>
-          <span class="user-brand-divider" aria-hidden="true"></span>
-          <span class="user-brand-subtitle">数字生命陪伴与观察空间</span>
-
-          <!-- 第五阶段：磨砂玻璃风格双标签切换器 (带平滑鼠尾草绿滑动指示器) -->
+          <button type="button" aria-expanded="false" aria-label="功能导航" aria-controls="userNav" class="ha-menu"><svg class="lucide-icon" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+          <div class="ha-brand"><svg viewBox="0 0 48 48" width="39" height="39" aria-hidden="true" class="ha-emblem">
+  <circle cx="24" cy="24" r="22" fill="#24594f"/><circle cx="30" cy="15" r="5.2" fill="#f4cd81"/>
+  <path d="M6 29Q17 23 29 30T43 28M5 33Q16 27 29 34T42 32" fill="none" stroke="#f8f3dc" stroke-width="1.35"/>
+  <path d="M16 29Q21 16 14 10M18 21Q18 12 25 9M18 24Q16 21 9 20" fill="none" stroke="#f8f3dc" stroke-width="1.45"/>
+  <path d="M17 21Q11 19 10 13Q17 13 17 21M19 22Q21 15 26 19Q24 23 19 22M20 14Q19 8 25 8Q25 13 20 14" fill="#f8f3dc"/>
+  <path d="M16 37h11m-9 3h5" stroke="#f4cd81" stroke-width="1.15" stroke-linecap="round"/>
+</svg><span class="ha-logotype">槐安梦客<small>HUAIAN DREAMER</small></span></div>
           <div class="frosted-mode-switcher" data-active-mode="user" role="tablist" aria-label="空间模式切换">
             <div class="frosted-mode-slider" aria-hidden="true"></div>
             <button type="button" class="frosted-mode-tab active" data-switch-mode="user" role="tab" aria-selected="true">
@@ -80,7 +65,7 @@
                 <polyline points="9 22 9 12 15 12 15 22" />
               </svg>
               <span class="frosted-mode-tab-text">
-                <span class="frosted-mode-tab-title">用户端</span>
+                <span class="frosted-mode-tab-title">陪伴空间</span>
                 <span class="frosted-mode-tab-sub">数字生命空间</span>
               </span>
             </button>
@@ -89,7 +74,7 @@
                 <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
               </svg>
               <span class="frosted-mode-tab-text">
-                <span class="frosted-mode-tab-title">开发端</span>
+                <span class="frosted-mode-tab-title">开发工作台</span>
                 <span class="frosted-mode-tab-sub">研究与管理</span>
               </span>
             </button>
@@ -97,63 +82,49 @@
         </div>
 
         <div class="user-topbar-actions">
-          <!-- 当前角色选择与状态胶囊 (P0 修复：点击打开角色选择器 role_switcher，不再误入调试面板) -->
-          <button type="button" class="topbar-chip-btn" id="userRoleDataBtn" data-open-modal="role_switcher" title="切换当前角色与查看角色状态">
-            <span class="envelope-badge live" id="userTopSourceBadge">LIVE 实测</span>
-            <span>角色：<strong class="js-persona-name">待加载</strong> (v<span class="js-trait-ver">—</span>)</span>
-          </button>
-
-          <!-- 第四阶段：独立「编辑布局」按钮 -->
+          <button type="button" class="ha-find" id="globalSearchInput" aria-label="搜索当前角色的记录或跳转页面" aria-keyshortcuts="Control+k Meta+k"><svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索记录或页面</span><kbd>Ctrl K</kbd></button>
+                    <!-- 第四阶段：独立「编辑布局」按钮 -->
           <button type="button" class="topbar-chip-btn js-toggle-layout-edit" id="userEditLayoutBtn" title="进入/退出卡片自由拖拽与尺寸调整模式">
             <svg class="lucide-icon" width="15" height="15" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             <span>编辑布局</span>
           </button>
-
-          <label class="user-search-pill" aria-label="全局搜索">
-            <svg class="lucide-icon" width="17" height="17" viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              type="text"
-              id="globalSearchInput"
-              placeholder="搜索记忆、经历或构念..."
-            />
-          </label>
 
           <button type="button" class="user-icon-btn" id="topNotifBtn" data-open-modal="notif_center" aria-label="通知中心" title="查看待办与系统通知">
             <svg class="lucide-icon" width="21" height="21" viewBox="0 0 24 24">
               <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-            <span class="user-notif-dot" aria-hidden="true"></span>
+            
           </button>
 
-          <button type="button" class="user-avatar-btn" id="topAvatarBtn" data-open-modal="role_switcher" aria-label="切换角色" title="角色管理与切换">
-            <img src="/public/assets/character/user_header_avatar.png" alt="角色头像" />
-          </button>
-
-          <button type="button" class="user-icon-btn" id="topSettingsBtn" data-user-nav="settings" aria-label="设置入口" title="打开设置">
-            <svg class="lucide-icon" width="21" height="21" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
+          <button type="button" class="ha-profile" id="userRoleDataBtn" data-open-modal="role_switcher" title="切换角色">
+            <img src="/public/assets/character/user_header_avatar.png" width="34" height="34" alt="" />
+            <strong class="js-persona-name">读取中</strong><svg class="lucide-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </button>
         </div>
       </header>
 
       <!-- 主体布局：左侧从顶到底贯穿导航 + 右侧全屏响应式舞台 -->
       <div class="user-body-layout">
-        <nav class="user-sidenav" aria-label="用户端主导航">
+        <button type="button" tabindex="-1" class="ha-scrim" aria-label="收起侧栏"></button>
+        <nav id="userNav" class="user-sidenav" aria-label="用户端主导航">
           <div class="user-nav-list">
+            <div class="ha-category">日 常</div>
             <button type="button" class="user-nav-item active" data-user-nav="observe">
               <svg class="lucide-icon" width="19" height="19" viewBox="0 0 24 24">
                 <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                 <polyline points="9 22 9 12 15 12 15 22" />
               </svg>
-              <span>观察</span>
+              <span>观察首页</span>
             </button>
 
+            <button type="button" class="user-nav-item" data-user-nav="parlor">
+              <svg class="lucide-icon" width="19" height="19" viewBox="0 0 24 24">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+              <span>会客室</span>
+            </button>
+            <div class="ha-category">内 在</div>
             <button type="button" class="user-nav-item" data-user-nav="psych_state">
               <svg class="lucide-icon" width="19" height="19" viewBox="0 0 24 24">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
@@ -176,20 +147,21 @@
               <span>人格分析</span>
             </button>
 
+            <div class="ha-category">足 迹</div>
             <button type="button" class="user-nav-item" data-user-nav="memories">
               <svg class="lucide-icon" width="19" height="19" viewBox="0 0 24 24">
                 <path d="M12 20v-8" />
                 <path d="M12 14C7.5 14 4 10.5 4 6c4.5 0 8 3.5 8 8Z" />
                 <path d="M12 12c4-.5 7.5-3.5 8-7.5-4.5 0-7.5 3-8 7.5Z" />
               </svg>
-              <span>记忆</span>
+              <span>记忆图谱</span>
             </button>
 
             <button type="button" class="user-nav-item" data-user-nav="experiences">
               <svg class="lucide-icon" width="19" height="19" viewBox="0 0 24 24">
                 <path d="M12 3c.5 4.5 4 8 8.5 8.5-4.5.5-8 4-8.5 8.5-.5-4.5-4-8-8.5-8.5 4.5-.5 8-4 8.5-8.5Z" />
               </svg>
-              <span>经历</span>
+              <span>经历手记</span>
             </button>
 
             <button type="button" class="user-nav-item" data-user-nav="growth">
@@ -197,7 +169,7 @@
                 <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                 <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
               </svg>
-              <span>成长</span>
+              <span>成长轨迹</span>
             </button>
 
             <button type="button" class="user-nav-item" data-user-nav="rel_net">
@@ -208,12 +180,7 @@
               <span>关系网络</span>
             </button>
 
-            <button type="button" class="user-nav-item" data-user-nav="parlor">
-              <svg class="lucide-icon" width="19" height="19" viewBox="0 0 24 24">
-                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-              </svg>
-              <span>会客室</span>
-            </button>
+
           </div>
 
           <div class="user-nav-divider" aria-hidden="true"></div>
@@ -226,25 +193,49 @@
               </svg>
               <span>设置</span>
             </button>
+            <button type="button" class="user-nav-item" data-open-modal="quick_setup"><svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M4 7h8m5 0h3M4 17h3m5 0h8"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span>模型连接</span></button>
           </div>
+          <div class="ha-rail-scene" aria-hidden="true"></div>
         </nav>
 
         <!-- 观察首页响应式主舞台 (保留田舍木廊少女与猫咪视觉中心) -->
         <main id="observeHomeView" class="user-observe-stage">
-          <div class="user-observe-upper-grid">
+          <section class="ha-scene" aria-label="槐安夏日">
+            <img class="ha-scene-art" src="/public/assets/user_home_background.png" fetchpriority="high" alt="" />
+            <div class="ha-light" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="ha-letter">
+              <div class="ha-date"><svg class="lucide-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h.01M12 15h.01M16 15h.01"/></svg><time id="haDate"></time></div>
+              <h1 id="haGreeting">欢迎回来。</h1>
+              <p>梦里不知身是客，醒来偏作世间人。</p>
+              <div class="ha-actions">
+                <button type="button" class="ha-primary" data-user-nav="parlor"><svg class="lucide-icon" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M20.8 12a8.9 8.9 0 0 1-9 8.3c-1.7 0-3.1-.3-4.4-1L3 21l1.3-4.7A8.5 8.5 0 0 1 3 12a9 8.5 0 1 1 17.8 0Z"/><path d="M8 11.9h.05M12 11.9h.05m3.95 0h.05" stroke-width="2.4"/></svg><span id="haTalk">进入会客室</span><svg class="lucide-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+                <button type="button" data-open-modal="persona_manager"><svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7"/><path d="M4.8 20v-1a7.4 5.5 0 0 1 14.4 0v1"/></svg>管理角色</button>
+              </div>
+            </div>
+            <div class="ha-scene-tools">
+              <button type="button" data-ha-sound aria-label="开启风铃声" title="开启风铃声" aria-pressed="false"><svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6l-5 4H3Zm13-2q4 4 0 8m3-11q7 7 0 14"/></svg><span>风铃</span></button>
+              <button type="button" id="haEnlarge" title="沉浸看景" aria-label="沉浸看景"><svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5"/></svg></button>
+            </div>
+          </section>
+          <div id="haSetup" class="ha-setup" hidden>
+            <svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M4 7h8m5 0h3M4 17h3m5 0h8"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span id="haSetupText"></span><button type="button" data-open-modal="quick_setup">快速连接 <svg class="lucide-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+          </div>
+          <div class="ha-filter">
+            <div class="ha-groups" role="group" aria-label="首页内容">
+              <button type="button" data-ha-group="daily" aria-pressed="true">日常观察</button>
+              <button type="button" data-ha-group="mind" aria-pressed="false">心理变化</button>
+              <button type="button" data-ha-group="tools" aria-pressed="false">工作室</button>
+              <button type="button" data-ha-group="all" aria-pressed="false">全部</button>
+            </div>
+            <div class="ha-feed">
+              <span id="userTopSourceBadge" class="envelope-badge unavailable">读取中</span>
+              <span id="haLastRead"></span>
+              <button type="button" id="haRefresh" title="刷新本地记录" aria-label="刷新本地记录"><svg class="lucide-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><path d="M3.6 9A8.5 8.5 0 0 1 19 7l1.5 2M20.5 4v5h-5M20.4 15A8.5 8.5 0 0 1 5 17l-1.5-2m0 5v-5h5"/></svg></button>
+            </div>
+          </div>
+          <div data-ha-section="daily" class="user-observe-upper-grid">
             <!-- 左列卡片组 (支持拖拽排序与尺寸切换) -->
             <div class="user-left-stack" data-layout-grid="user_observe_left">
-              <div class="user-greeting-block">
-                <div class="user-greeting-title-row">
-                  <h1 class="user-greeting-title">你好，欢迎回到槐安梦客</h1>
-                  <svg class="user-greeting-flourish" viewBox="0 0 160 28" fill="none">
-                    <path d="M 4 22 C 38 6, 98 6, 154 21" stroke="#EAE4D3" stroke-width="2.2" stroke-linecap="round"/>
-                    <path d="M 32 16 C 68 8, 112 10, 146 20" stroke="#C5BFA8" stroke-width="1.2" stroke-linecap="round"/>
-                  </svg>
-                </div>
-                <p class="user-greeting-subtitle">在这里，陪伴一份正在生长的数字生命（当前角色：<strong class="js-persona-name">待加载</strong>），观察她的日常、心境与成长。</p>
-              </div>
-
               <!-- Card 1: 此刻心境 (6.1 动态色彩云团 + 快慢情绪维度映射) -->
               <section class="ui-frosted-card interactive-card card-current-state" data-layout-card="card_mood_now" data-card-size="standard" data-domain-card="emotion">
                 <div class="card-header-row">
@@ -295,20 +286,17 @@
                 <div class="card-header-row">
                   <div class="card-title-group" data-open-modal="user_thoughts">
                     <span class="quote-mark-icon" aria-hidden="true">“</span>
-                    <h2 class="card-title-text">想说的话</h2>
+                    <h2 class="card-title-text">未完的话题</h2>
                     <span class="envelope-badge unavailable js-domain-badge" data-domain="expression_drive">待加载</span>
                   </div>
                   <span style="font-size:11.5px;color:#667848;font-weight:600;" id="userThoughtMotiveBadge">尚无记录</span>
                 </div>
                 <div class="thoughts-quote-body" id="userThoughtsQuoteBody" data-open-modal="user_thoughts">
-                  <div><span class="thoughts-quote-inline-open">“</span>最近常常在想：</div>
-                  <div style="padding-left: 18px;" id="userThoughtTextLine">暂无已加载的想法。</div>
+                  
+                  <div id="userThoughtTextLine">暂无已加载的想法。</div>
                 </div>
               </section>
             </div>
-
-            <!-- 中间视觉焦点留白区：完整保留少女、熟睡的猫、风铃与窗外稻田 -->
-            <div class="user-center-scenic-spacer" aria-hidden="true"></div>
 
             <!-- 右列卡片组：最近经历 + 记忆摘要 -->
             <div class="user-right-stack" data-layout-grid="user_observe_right">
@@ -323,7 +311,7 @@
                     <span class="envelope-badge unavailable js-domain-badge" data-domain="experiences">待加载</span>
                   </div>
                   <button type="button" class="card-header-link" data-user-nav="experiences">
-                    <span>近 7 天 · 详情</span>
+                    <span>查看全部</span>
                     <svg class="lucide-icon" width="15" height="15" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
                   </button>
                 </div>
@@ -340,7 +328,7 @@
                       <polyline points="2 12 12 17 22 12" />
                       <polyline points="2 17 12 22 22 17" />
                     </svg>
-                    <h2 class="card-title-text">记忆</h2>
+                    <h2 class="card-title-text">记忆拾遗</h2>
                     <span class="envelope-badge unavailable js-domain-badge" data-domain="memories">待加载</span>
                   </div>
                   <button type="button" class="card-header-link" data-user-nav="memories">
@@ -362,7 +350,7 @@
           </div>
 
           <!-- 第六阶段核心升级：用户端心理、人格、情绪变化与表达状态可视化行 -->
-          <div class="user-observe-psych-grid" data-layout-grid="user_observe_psych">
+          <div hidden data-ha-section="mind" class="user-observe-psych-grid" data-layout-grid="user_observe_psych">
             <!-- 6.3 人格特征可视化卡 (真实 68 构念域 & HEXACO 六维聚合雷达，保留 null 未知态) -->
             <section class="ui-frosted-card interactive-card" style="padding:18px 22px;" data-layout-card="card_persona_overview" data-card-size="standard" data-domain-card="personality">
               <div class="card-header-row">
@@ -375,7 +363,7 @@
                 </div>
                 <div class="mini-tab-group" role="group" aria-label="人格模型视图切换">
                   <button type="button" class="mini-tab-btn active" data-persona-view-mode="hexaco">HEXACO 投影</button>
-                  <button type="button" class="mini-tab-btn" data-persona-view-mode="blocks68">原生 68 构念域</button>
+                  <button type="button" class="mini-tab-btn" data-persona-view-mode="blocks68">68 构念</button>
                 </div>
               </div>
               <div id="userPersonaCardBody" style="margin-top:10px;">
@@ -395,9 +383,9 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <div class="mini-tab-group" role="group" aria-label="情绪时间范围切换">
-                    <button type="button" class="mini-tab-btn active" data-emo-range="24h">24小时</button>
+                    <button type="button" class="mini-tab-btn" data-emo-range="24h">24小时</button>
                     <button type="button" class="mini-tab-btn" data-emo-range="7d">7天</button>
-                    <button type="button" class="mini-tab-btn" data-emo-range="events">实测事件点</button>
+                    <button type="button" class="mini-tab-btn active" data-emo-range="events">事件</button>
                   </div>
                   <button type="button" class="mini-tab-btn" id="btnExpandEmotionCard" title="展开/收起宽幅趋势图">展开 ⤢</button>
                 </div>
@@ -430,7 +418,7 @@
           </div>
 
           <!-- 底部三卡行：成长工作室 + 会客室 + 连接状态 -->
-          <div class="user-observe-bottom-grid" data-layout-grid="user_observe_bottom">
+          <div hidden data-ha-section="tools" class="user-observe-bottom-grid" data-layout-grid="user_observe_bottom">
             <!-- Card 8: 成长工作室入口 -->
             <section class="ui-frosted-card interactive-card card-studio-entry" data-layout-card="card_studio_entry" data-card-size="standard" data-domain-card="learning">
               <img
@@ -476,7 +464,7 @@
                   <span class="envelope-badge unavailable js-domain-badge" data-domain="experiences" id="userParlorTurnBadge">待加载</span>
                 </div>
               </div>
-              <div class="card-sub-tags" style="position:relative;z-index:2;">和她聊聊天吧</div>
+              <div class="card-sub-tags" style="position:relative;z-index:2;">继续上一次对话</div>
               <div class="card-parlor-desc" style="position:relative;z-index:2;"><div>在这里开始和角色对话。</div></div>
               <button type="button" class="card-circle-arrow" data-user-nav="parlor" aria-label="进入会客室">
                 <svg class="lucide-icon" width="19" height="19" viewBox="0 0 24 24">
@@ -518,32 +506,17 @@
     <!-- WORKSPACE 2: 开发端 (Developer Mode — 研究与管理 · 100% 全屏适配)       -->
     <!-- ===================================================================== -->
     <div class="dev-shell-viewport" id="devShellViewport" hidden>
-      <img
-        src="/public/assets/developer_home_background.png"
-        alt="开发端夏日窗景背景"
-        class="dev-scene-bg"
-      />
-      <div class="dev-left-rail-backdrop" aria-hidden="true"></div>
-
       <!-- 开发端顶部导航栏 -->
       <header class="dev-topbar" role="banner">
         <div class="dev-topbar-left">
-          <div class="dev-brand-cluster">
-            <span class="dev-brand-flower" aria-hidden="true">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="#63784C">
-                <circle cx="12" cy="6.5" r="3.2" />
-                <circle cx="17.2" cy="10.2" r="3.2" />
-                <circle cx="15.2" cy="16.4" r="3.2" />
-                <circle cx="8.8" cy="16.4" r="3.2" />
-                <circle cx="6.8" cy="10.2" r="3.2" />
-                <circle cx="12" cy="12" r="2.1" fill="#F7F4EC" />
-              </svg>
-            </span>
-            <span class="dev-brand-title">槐安梦客</span>
-            <span class="dev-version-label">开发者控制台 v2.8.3-dev</span>
-          </div>
-
-          <!-- 第五阶段：磨砂玻璃双标签切换器 (替代原有的突兀绿色按钮) -->
+          <button type="button" aria-expanded="false" aria-label="功能导航" aria-controls="devNav" class="ha-menu"><svg class="lucide-icon" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+          <div class="ha-brand"><svg viewBox="0 0 48 48" width="39" height="39" aria-hidden="true" class="ha-emblem">
+  <circle cx="24" cy="24" r="22" fill="#24594f"/><circle cx="30" cy="15" r="5.2" fill="#f4cd81"/>
+  <path d="M6 29Q17 23 29 30T43 28M5 33Q16 27 29 34T42 32" fill="none" stroke="#f8f3dc" stroke-width="1.35"/>
+  <path d="M16 29Q21 16 14 10M18 21Q18 12 25 9M18 24Q16 21 9 20" fill="none" stroke="#f8f3dc" stroke-width="1.45"/>
+  <path d="M17 21Q11 19 10 13Q17 13 17 21M19 22Q21 15 26 19Q24 23 19 22M20 14Q19 8 25 8Q25 13 20 14" fill="#f8f3dc"/>
+  <path d="M16 37h11m-9 3h5" stroke="#f4cd81" stroke-width="1.15" stroke-linecap="round"/>
+</svg><span class="ha-logotype">槐安梦客<small>HUAIAN DREAMER</small></span></div>
           <div class="frosted-mode-switcher" data-active-mode="developer" role="tablist" aria-label="空间模式切换">
             <div class="frosted-mode-slider" aria-hidden="true"></div>
             <button type="button" class="frosted-mode-tab" data-switch-mode="user" role="tab" aria-selected="false">
@@ -552,7 +525,7 @@
                 <polyline points="9 22 9 12 15 12 15 22" />
               </svg>
               <span class="frosted-mode-tab-text">
-                <span class="frosted-mode-tab-title">用户端</span>
+                <span class="frosted-mode-tab-title">陪伴空间</span>
                 <span class="frosted-mode-tab-sub">数字生命空间</span>
               </span>
             </button>
@@ -561,7 +534,7 @@
                 <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
               </svg>
               <span class="frosted-mode-tab-text">
-                <span class="frosted-mode-tab-title">开发端</span>
+                <span class="frosted-mode-tab-title">开发工作台</span>
                 <span class="frosted-mode-tab-sub">研究与管理</span>
               </span>
             </button>
@@ -573,8 +546,8 @@
               <path d="M12 3c.5 4.5 4 8 8.5 8.5-4.5.5-8 4-8.5 8.5-.5-4.5-4-8-8.5-8.5 4.5-.5 8-4 8.5-8.5Z" />
             </svg>
             <img src="/public/assets/character/dev_character_avatar.png" alt="当前角色" class="dev-role-avatar" />
-            <span>当前角色：<strong class="js-persona-name" id="devCurrentRoleName">待加载</strong></span>
-            <span class="envelope-badge live" id="devTopSourceBadge">LIVE v2.8.3</span>
+            <span><strong class="js-persona-name" id="devCurrentRoleName">待加载</strong></span>
+            <span class="envelope-badge unavailable" id="devTopSourceBadge">正在读取</span>
             <svg class="lucide-icon" width="14" height="14" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </button>
         </div>
@@ -582,11 +555,11 @@
         <div class="dev-topbar-right">
           <button type="button" class="topbar-chip-btn" id="devDataBusBtn" data-open-modal="data_bus_inspector" title="打开 DataEnvelope 统一数据信封与接口健康检查器">
             <svg class="lucide-icon" width="14" height="14" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-            <span>数据信封检查</span>
+            <span>接口检查</span>
           </button>
           <button type="button" class="topbar-chip-btn" id="devFaultInjectorBtn" data-open-modal="fault_injector" title="打开模块级异常状态与容错注入测试台">
             <svg class="lucide-icon" width="14" height="14" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>容错注入测试</span>
+            <span>故障演练</span>
           </button>
 
           <button type="button" class="topbar-chip-btn js-toggle-layout-edit" id="devEditLayoutBtn" title="进入/退出开发端卡片自由拖拽与尺寸调整">
@@ -594,7 +567,7 @@
             <span>编辑布局</span>
           </button>
 
-          <button type="button" class="user-icon-btn" id="devTopSearchBtn" data-open-modal="dev_search" aria-label="搜索">
+          <button type="button" class="user-icon-btn" id="devTopSearchBtn" aria-label="搜索或跳转页面" aria-keyshortcuts="Control+k Meta+k">
             <svg class="lucide-icon" width="19" height="19" viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
@@ -605,9 +578,9 @@
               <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-            <span class="user-notif-dot" aria-hidden="true"></span>
+            
           </button>
-          <button type="button" class="user-icon-btn" id="devTopSettingsBtn" data-dev-nav="model_cfg" aria-label="设置">
+          <button type="button" class="user-icon-btn" id="devTopSettingsBtn" data-dev-nav="model_cfg" aria-label="模型连接">
             <svg class="lucide-icon" width="19" height="19" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -618,7 +591,8 @@
 
       <!-- 开发端主体：左侧五分组导航 + 右侧总览/子页工作区 -->
       <div class="dev-body-layout">
-        <nav class="dev-sidenav" aria-label="开发端功能导航">
+        <button type="button" tabindex="-1" class="ha-scrim" aria-label="收起侧栏"></button>
+        <nav id="devNav" class="dev-sidenav" aria-label="开发端功能导航">
           <button type="button" class="dev-overview-pill active" data-dev-nav="overview">
             <svg class="lucide-icon" width="17" height="17" viewBox="0 0 24 24">
               <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -724,6 +698,7 @@
         <main id="devOverviewView" class="dev-overview-stage">
           <div class="dev-center-col">
             <div class="dev-greeting-banner">
+              <div class="ha-tech">HUAIAN &nbsp; / &nbsp; PMM &nbsp; 2.8.3-dev</div>
               <h1 class="dev-greeting-title" id="devGreetingTitle">控制台就绪，当前主体：<span class="js-persona-name">待加载</span></h1>
               <div class="dev-greeting-meta" id="devGreetingMeta">运行时间待获取（原版后端未提供进程启动时间戳）· 正在读取后端各模块状态...</div>
             </div>
@@ -781,13 +756,13 @@
                 <div class="dev-card-head">
                   <span class="dev-card-title">
                     <svg class="lucide-icon" width="18" height="18" viewBox="0 0 24 24" style="color:#596A3E"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
-                    <span>PMM 双组件独立状态追踪与同轮协作仲裁 (API-PMM vs Learned-PMM)</span>
+                    <span>PMM · 回合决策</span>
                     <span class="envelope-badge unavailable js-domain-badge" data-domain="decisions">待加载</span>
                   </span>
                   <div style="display:flex;align-items:center;gap:8px;">
-                    <span style="font-size:11.5px;color:#5D6355;">外部语言层：General LLM (独立，不计入 PMM 内部组件)</span>
+                    <span style="font-size:11.5px;color:#5D6355;">API-PMM　/　Learned-PMM</span>
                     <button type="button" class="dev-card-more" data-dev-nav="pmm_sys">
-                      <span>完整追踪矩阵</span>
+                      <span>查看轨迹</span>
                       <svg class="lucide-icon" width="14" height="14" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
                     </button>
                   </div>
@@ -999,6 +974,18 @@
     </div>
 
   </div>
+  <dialog id="haFinder" aria-label="搜索与跳转">
+    <div class="ha-query"><svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="haQuery" placeholder="搜索页面、记忆、经历或人格构念" aria-label="搜索当前角色已加载的记录和页面" autocomplete="off" /><button type="button" data-ha-close aria-label="关闭搜索"><svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+    <div id="haMatchInfo" role="status"></div>
+    <div id="haMatches"></div>
+    <footer>只检索当前角色已加载的记录<span>↑ ↓ 选择　↵ 打开　Esc 关闭</span></footer>
+  </dialog>
+  <dialog id="haImmersive" aria-label="木廊风景">
+    <div class="ha-light" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <time id="haClock"></time>
+    <div class="ha-scene-tools"><button type="button" data-ha-sound aria-pressed="false" aria-label="开启风铃声"><svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6l-5 4H3Zm13-2q4 4 0 8m3-11q7 7 0 14"/></svg><span>风铃</span></button>
+    <button type="button" data-ha-close aria-label="回到观察首页"><svg class="lucide-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg>返回</button></div>
+  </dialog>
 
   <script src="/src/visualizations/DisplayText.js"></script>
   <script src="/src/visualizations/PsychViz.js"></script>
@@ -1021,6 +1008,9 @@
   <script src="/src/visualizations/PmmFlow.js"></script>
   <script src="/src/visualizations/DeveloperViews.js"></script>
   <script src="/src/visualizations/PersonaManager.js"></script>
+  <script src="/src/app/veranda.js"></script>
+  <script src="/src/app/arrival.js"></script>
+  <script src="/src/app/companion.js"></script>
   <script src="/src/app/phase20Controller.js"></script>
 </body>
 </html>

@@ -4,17 +4,17 @@ chcp 65001 >nul
 cd /d "%~dp0"
 set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
-where py >nul 2>&1
+py -3 -c "import sys;sys.exit(sys.version_info<(3,10))" >nul 2>&1
 if errorlevel 1 goto use_python
 py -3 -u "%~dp0launcher.py"  %*
 goto finished
 :use_python
-where python >nul 2>&1
+python -c "import sys;sys.exit(sys.version_info<(3,10))" >nul 2>&1
 if errorlevel 1 goto no_python
 python -u "%~dp0launcher.py"  %*
 goto finished
 :no_python
-echo Install Python 3.10 or newer and enable Add Python to PATH.
+echo Run Install_HuaiAn.cmd to install Python first.
 pause
 exit /b 2
 :finished

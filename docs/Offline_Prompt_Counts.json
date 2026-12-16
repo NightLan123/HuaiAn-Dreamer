@@ -1,0 +1,760 @@
+{
+  "unit": "input message text only, o200k_base",
+  "tokenizer": "js-tiktoken 1.0.21",
+  "before_release": "veranda-ui-3.1-local",
+  "after_release": "veranda-3.1.1-local",
+  "before": [
+    [
+      {
+        "scenario": "greeting",
+        "calls": 3,
+        "inputs": [
+          [
+            "understanding",
+            953
+          ],
+          [
+            "reply_generation",
+            4464
+          ],
+          [
+            "feedback",
+            4938
+          ]
+        ],
+        "total": 10355
+      },
+      {
+        "scenario": "short",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            1218
+          ],
+          [
+            "event_appraisal",
+            3901
+          ],
+          [
+            "reply_generation",
+            4429
+          ],
+          [
+            "feedback",
+            4952
+          ]
+        ],
+        "total": 14500
+      },
+      {
+        "scenario": "discussion",
+        "calls": 6,
+        "inputs": [
+          [
+            "understanding",
+            1229
+          ],
+          [
+            "event_appraisal",
+            3956
+          ],
+          [
+            "internal_discussion",
+            3715
+          ],
+          [
+            "reply_generation",
+            4458
+          ],
+          [
+            "candidate_inspection",
+            1703
+          ],
+          [
+            "feedback",
+            4961
+          ]
+        ],
+        "total": 20022
+      },
+      {
+        "scenario": "long_first",
+        "calls": 5,
+        "inputs": [
+          [
+            "understanding",
+            2134
+          ],
+          [
+            "event_appraisal",
+            7764
+          ],
+          [
+            "reply_generation",
+            5567
+          ],
+          [
+            "candidate_inspection",
+            2756
+          ],
+          [
+            "feedback",
+            6775
+          ]
+        ],
+        "total": 24996
+      },
+      {
+        "scenario": "long_history",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            5261
+          ],
+          [
+            "event_appraisal",
+            20855
+          ],
+          [
+            "reply_generation",
+            21151
+          ],
+          [
+            "feedback",
+            28604
+          ]
+        ],
+        "total": 75871
+      }
+    ],
+    [
+      {
+        "scenario": "greeting",
+        "calls": 3,
+        "inputs": [
+          [
+            "understanding",
+            952
+          ],
+          [
+            "reply_generation",
+            4452
+          ],
+          [
+            "feedback",
+            4916
+          ]
+        ],
+        "total": 10320
+      },
+      {
+        "scenario": "short",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            1219
+          ],
+          [
+            "event_appraisal",
+            3916
+          ],
+          [
+            "reply_generation",
+            4437
+          ],
+          [
+            "feedback",
+            4961
+          ]
+        ],
+        "total": 14533
+      },
+      {
+        "scenario": "discussion",
+        "calls": 6,
+        "inputs": [
+          [
+            "understanding",
+            1230
+          ],
+          [
+            "event_appraisal",
+            3951
+          ],
+          [
+            "internal_discussion",
+            3741
+          ],
+          [
+            "reply_generation",
+            4467
+          ],
+          [
+            "candidate_inspection",
+            1697
+          ],
+          [
+            "feedback",
+            4967
+          ]
+        ],
+        "total": 20053
+      },
+      {
+        "scenario": "long_first",
+        "calls": 5,
+        "inputs": [
+          [
+            "understanding",
+            2131
+          ],
+          [
+            "event_appraisal",
+            7757
+          ],
+          [
+            "reply_generation",
+            5565
+          ],
+          [
+            "candidate_inspection",
+            2742
+          ],
+          [
+            "feedback",
+            6780
+          ]
+        ],
+        "total": 24975
+      },
+      {
+        "scenario": "long_history",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            5267
+          ],
+          [
+            "event_appraisal",
+            20841
+          ],
+          [
+            "reply_generation",
+            21126
+          ],
+          [
+            "feedback",
+            28582
+          ]
+        ],
+        "total": 75816
+      }
+    ],
+    [
+      {
+        "scenario": "greeting",
+        "calls": 3,
+        "inputs": [
+          [
+            "understanding",
+            958
+          ],
+          [
+            "reply_generation",
+            4479
+          ],
+          [
+            "feedback",
+            4937
+          ]
+        ],
+        "total": 10374
+      },
+      {
+        "scenario": "short",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            1222
+          ],
+          [
+            "event_appraisal",
+            3920
+          ],
+          [
+            "reply_generation",
+            4447
+          ],
+          [
+            "feedback",
+            4962
+          ]
+        ],
+        "total": 14551
+      },
+      {
+        "scenario": "discussion",
+        "calls": 6,
+        "inputs": [
+          [
+            "understanding",
+            1233
+          ],
+          [
+            "event_appraisal",
+            3956
+          ],
+          [
+            "internal_discussion",
+            3824
+          ],
+          [
+            "reply_generation",
+            4477
+          ],
+          [
+            "candidate_inspection",
+            1699
+          ],
+          [
+            "feedback",
+            4962
+          ]
+        ],
+        "total": 20151
+      },
+      {
+        "scenario": "long_first",
+        "calls": 5,
+        "inputs": [
+          [
+            "understanding",
+            2137
+          ],
+          [
+            "event_appraisal",
+            7787
+          ],
+          [
+            "reply_generation",
+            5585
+          ],
+          [
+            "candidate_inspection",
+            2770
+          ],
+          [
+            "feedback",
+            6773
+          ]
+        ],
+        "total": 25052
+      },
+      {
+        "scenario": "long_history",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            5275
+          ],
+          [
+            "event_appraisal",
+            20874
+          ],
+          [
+            "reply_generation",
+            21158
+          ],
+          [
+            "feedback",
+            28611
+          ]
+        ],
+        "total": 75918
+      }
+    ]
+  ],
+  "after": [
+    [
+      {
+        "scenario": "greeting",
+        "calls": 3,
+        "inputs": [
+          [
+            "understanding",
+            910
+          ],
+          [
+            "reply_generation",
+            2967
+          ],
+          [
+            "feedback",
+            3418
+          ]
+        ],
+        "total": 7295
+      },
+      {
+        "scenario": "short",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            1130
+          ],
+          [
+            "event_appraisal",
+            2982
+          ],
+          [
+            "reply_generation",
+            2944
+          ],
+          [
+            "feedback",
+            3410
+          ]
+        ],
+        "total": 10466
+      },
+      {
+        "scenario": "discussion",
+        "calls": 6,
+        "inputs": [
+          [
+            "understanding",
+            1135
+          ],
+          [
+            "event_appraisal",
+            2989
+          ],
+          [
+            "internal_discussion",
+            3439
+          ],
+          [
+            "reply_generation",
+            2953
+          ],
+          [
+            "candidate_inspection",
+            1531
+          ],
+          [
+            "feedback",
+            3417
+          ]
+        ],
+        "total": 15464
+      },
+      {
+        "scenario": "long_first",
+        "calls": 5,
+        "inputs": [
+          [
+            "understanding",
+            2038
+          ],
+          [
+            "event_appraisal",
+            4801
+          ],
+          [
+            "reply_generation",
+            4067
+          ],
+          [
+            "candidate_inspection",
+            2591
+          ],
+          [
+            "feedback",
+            4317
+          ]
+        ],
+        "total": 17814
+      },
+      {
+        "scenario": "long_history",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            3933
+          ],
+          [
+            "event_appraisal",
+            9757
+          ],
+          [
+            "reply_generation",
+            9343
+          ],
+          [
+            "feedback",
+            10891
+          ]
+        ],
+        "total": 33924
+      }
+    ],
+    [
+      {
+        "scenario": "greeting",
+        "calls": 3,
+        "inputs": [
+          [
+            "understanding",
+            907
+          ],
+          [
+            "reply_generation",
+            2950
+          ],
+          [
+            "feedback",
+            3382
+          ]
+        ],
+        "total": 7239
+      },
+      {
+        "scenario": "short",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            1126
+          ],
+          [
+            "event_appraisal",
+            2969
+          ],
+          [
+            "reply_generation",
+            2932
+          ],
+          [
+            "feedback",
+            3388
+          ]
+        ],
+        "total": 10415
+      },
+      {
+        "scenario": "discussion",
+        "calls": 6,
+        "inputs": [
+          [
+            "understanding",
+            1139
+          ],
+          [
+            "event_appraisal",
+            2993
+          ],
+          [
+            "internal_discussion",
+            3410
+          ],
+          [
+            "reply_generation",
+            2961
+          ],
+          [
+            "candidate_inspection",
+            1556
+          ],
+          [
+            "feedback",
+            3390
+          ]
+        ],
+        "total": 15449
+      },
+      {
+        "scenario": "long_first",
+        "calls": 5,
+        "inputs": [
+          [
+            "understanding",
+            2042
+          ],
+          [
+            "event_appraisal",
+            4830
+          ],
+          [
+            "reply_generation",
+            4101
+          ],
+          [
+            "candidate_inspection",
+            2607
+          ],
+          [
+            "feedback",
+            4337
+          ]
+        ],
+        "total": 17917
+      },
+      {
+        "scenario": "long_history",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            3937
+          ],
+          [
+            "event_appraisal",
+            9782
+          ],
+          [
+            "reply_generation",
+            9346
+          ],
+          [
+            "feedback",
+            10875
+          ]
+        ],
+        "total": 33940
+      }
+    ],
+    [
+      {
+        "scenario": "greeting",
+        "calls": 3,
+        "inputs": [
+          [
+            "understanding",
+            912
+          ],
+          [
+            "reply_generation",
+            3027
+          ],
+          [
+            "feedback",
+            3393
+          ]
+        ],
+        "total": 7332
+      },
+      {
+        "scenario": "short",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            1126
+          ],
+          [
+            "event_appraisal",
+            2970
+          ],
+          [
+            "reply_generation",
+            2926
+          ],
+          [
+            "feedback",
+            3389
+          ]
+        ],
+        "total": 10411
+      },
+      {
+        "scenario": "discussion",
+        "calls": 6,
+        "inputs": [
+          [
+            "understanding",
+            1139
+          ],
+          [
+            "event_appraisal",
+            3009
+          ],
+          [
+            "internal_discussion",
+            3473
+          ],
+          [
+            "reply_generation",
+            2995
+          ],
+          [
+            "candidate_inspection",
+            1547
+          ],
+          [
+            "feedback",
+            3395
+          ]
+        ],
+        "total": 15558
+      },
+      {
+        "scenario": "long_first",
+        "calls": 5,
+        "inputs": [
+          [
+            "understanding",
+            2039
+          ],
+          [
+            "event_appraisal",
+            4814
+          ],
+          [
+            "reply_generation",
+            4132
+          ],
+          [
+            "candidate_inspection",
+            2625
+          ],
+          [
+            "feedback",
+            4297
+          ]
+        ],
+        "total": 17907
+      },
+      {
+        "scenario": "long_history",
+        "calls": 4,
+        "inputs": [
+          [
+            "understanding",
+            3934
+          ],
+          [
+            "event_appraisal",
+            9758
+          ],
+          [
+            "reply_generation",
+            9347
+          ],
+          [
+            "feedback",
+            10868
+          ]
+        ],
+        "total": 33907
+      }
+    ]
+  ]
+}

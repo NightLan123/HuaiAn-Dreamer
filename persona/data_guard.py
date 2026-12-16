@@ -159,7 +159,12 @@ def resolve_data_directory(requested=None,app_root=None,home=None,allow_new=Fals
     pointer=home/'.huai_an_dreamer'/'data-location.json';candidates=[]
     if pointer.exists() and requested is None:
         try:
-            saved=Path(json.loads(pointer.read_text('utf-8'))['path']).expanduser().resolve()
+            record=json.loads(pointer.read_text('utf-8'))
+            saved=Path(record['path']).expanduser().resolve()
+            if record.get('relative_to_project') is True:
+                saved=(app_root/'data').resolve()
+            elif 'relative_to_project' not in record and saved!=(app_root/'data').resolve() and has_data(app_root/'data'):
+                raise DataGuardError('检测到旧版位置登记和本地数据副本。请用 --data-dir 明确指定要使用的目录，未打开任何数据库。')
             if not has_data(saved):raise DataGuardError('已登记的数据目录不可用，停止新建：'+str(saved))
             inspect_root(saved);return saved
         except (ValueError,KeyError,TypeError) as exc:raise DataGuardError('数据位置登记损坏，未创建新库。') from exc
@@ -178,5 +183,7 @@ def resolve_data_directory(requested=None,app_root=None,home=None,allow_new=Fals
     if has_data(chosen):inspect_root(chosen)
     return chosen
 
-def remember_data_directory(directory,home=None):
-    atomic_json(Path(home or os.environ.get('HUAIAN_DATA_HOME') or Path.home())/'.huai_an_dreamer'/'data-location.json',{'path':str(Path(directory).resolve()),'version':VERSION})
+def remember_data_directory(directory,home=None,app_root=None):
+    atomic_json(Path(home or os.environ.get('HUAIAN_DATA_HOME') or Path.home())/'.huai_an_dreamer'/'data-location.json',{'path':str(Path(directory).resolve()),'version':VERSION,
+        'relative_to_project':bool(app_root and Path(directory).resolve()==(Path(app_root)/'data').resolve() and
+            Path(home or os.environ.get('HUAIAN_DATA_HOME') or Path.home()).resolve()==(Path(app_root)/'.local-home').resolve())})

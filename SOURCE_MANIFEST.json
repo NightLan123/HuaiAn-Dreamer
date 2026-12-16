@@ -1,5 +1,5 @@
 {
-  "release": "initial-source-20261127",
+  "release": "veranda-3.2-local",
   "algorithm": "sha256",
   "files": [
     {
@@ -19,13 +19,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 575,
-      "sha256": "b3b237d714f60f33a6564105b0ef55219dadd4f185f00f6071b5b65cc9c29c11"
-    },
-    {
-      "path": "Check_Environment.cmd",
-      "bytes": 525,
-      "sha256": "9d0f42305efa0047a41787fe3c057a8739fb0ee3a6fdddd1392e69d613024399"
+      "bytes": 1618,
+      "sha256": "43f7a31541703157a9f8fac55270b031de69cb59ec6681c62ec2c1ce67446606"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -33,14 +28,79 @@
       "sha256": "41b50f593d67030ec138afe7461792be83b7e013b445fb96f347c790408a032a"
     },
     {
+      "path": "Check_Environment.cmd",
+      "bytes": 548,
+      "sha256": "dfd4328c3f45ed05c768420c693e199e44c696e5c4ac1f96c3521f963789030b"
+    },
+    {
+      "path": "Desktop_HuaiAn.cmd",
+      "bytes": 282,
+      "sha256": "74cb25797b13fbfc575c0f7701ca8c41ef7f2e3c9778b5a9c3ef8b150fb9dd7a"
+    },
+    {
+      "path": "Install_HuaiAn.cmd",
+      "bytes": 837,
+      "sha256": "ddf81cb0501a9b128d090466d58c623c1ac2fed54bef6e015e13c7d16d9fc061"
+    },
+    {
+      "path": "PUBLIC_RELEASE_CHECKS.json",
+      "bytes": 1241,
+      "sha256": "bd8dfd1e466a7479b71d5ace7f416fd7b192ee6d5d7d566561f3c7fa44bc1f1d"
+    },
+    {
+      "path": "README.md",
+      "bytes": 15209,
+      "sha256": "86f8646fde04655451319b5fc6aabfa51537e439672770dda089d94f789ca7d9"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "bytes": 12742,
+      "sha256": "5325a8aebbdde3047758936c78df121f8d1fd771ea9e7c22e2a88dbf737e2863"
+    },
+    {
+      "path": "RELEASE.json",
+      "bytes": 588,
+      "sha256": "bd04baf8fcfeaba1944975bb95a80db3536fa4d12ff660fab4082c575b348f92"
+    },
+    {
+      "path": "Start_HuaiAn.cmd",
+      "bytes": 613,
+      "sha256": "3c99c2ae9c7b7545584285d9e77fe627a6ae3f45654bf188be16a3438a96230e"
+    },
+    {
       "path": "docs/ARCHITECTURE.md",
       "bytes": 2534,
       "sha256": "63d15ec06a3c577b7048163848d30158a7f83a157f0baf89523931300dbd82eb"
     },
     {
+      "path": "docs/HuaiAn_3.1.1_Audit.md",
+      "bytes": 8302,
+      "sha256": "3b54e6f78431dc292bc5890eb5552e24cae3283eff480091e4b276410015c007"
+    },
+    {
+      "path": "docs/HuaiAn_3.2_Verification.md",
+      "bytes": 7470,
+      "sha256": "7f6b27df96d473bc50ef7fbdd50a7a080037bfcc27cbee4595f9a179412595b1"
+    },
+    {
       "path": "docs/KNOWN_LIMITATIONS.md",
-      "bytes": 1321,
-      "sha256": "7c3d386369cfd8a45274f305f4415b8063419e28f5dff2b7c9568fb358f97536"
+      "bytes": 1624,
+      "sha256": "00f97dd930495ff9754e891647db13dc12f3dac7cddf9a655f6c29d3b0e2d128"
+    },
+    {
+      "path": "docs/Offline_Economy_3.2.json",
+      "bytes": 13389,
+      "sha256": "9f62958b88e0bcb182d53130d58a7ddca4a22f5f2948c23929d3332be5497c79"
+    },
+    {
+      "path": "docs/Offline_Prompt_Counts.json",
+      "bytes": 13455,
+      "sha256": "3e1bc871a78c244aa6ecae9873f2a9e23f37c3340c9440b67423bae8b995590a"
+    },
+    {
+      "path": "docs/PROJECT_VISION.md",
+      "bytes": 14084,
+      "sha256": "1e3fcc6f31db8097c605464dacca37fb88a74f97d3070140d1b388a319eec03d"
     },
     {
       "path": "docs/PUBLIC_RELEASE.md",
@@ -54,8 +114,8 @@
     },
     {
       "path": "launcher.py",
-      "bytes": 4706,
-      "sha256": "78082731f61d152863af8cea8f39f0a159e355b2462177b3bfbac95cc847eded"
+      "bytes": 5623,
+      "sha256": "f262120626741a6a2acbf06510cd722bfa3070974b8b2b8f7f93197668669f92"
     },
     {
       "path": "persona/__init__.py",
@@ -114,13 +174,13 @@
     },
     {
       "path": "persona/cognition.py",
-      "bytes": 40258,
-      "sha256": "3cdb320988f3516614161c35ac40cc455a0ae93c9da55e74ab003a9b4ea4bfbc"
+      "bytes": 39823,
+      "sha256": "7f00af30bd19e3ef1bdf12b9c9d368254a370669a8965294433b93a6dfacd579"
     },
     {
       "path": "persona/common.py",
-      "bytes": 21096,
-      "sha256": "3660dcffc843dd854159bb4d4ed6ee97f2e74f2b14c7f0f72dfbfc4d18fd5ddd"
+      "bytes": 21214,
+      "sha256": "10688f5f30ee213b0690ec4baa10ed4f42d382ddce208afe1edd7ae06ea56cc1"
     },
     {
       "path": "persona/connections.py",
@@ -129,8 +189,8 @@
     },
     {
       "path": "persona/consolidation.py",
-      "bytes": 18042,
-      "sha256": "982ef339df0e88627ff044d4918c488ab751e661eb4a3949451d74f348650f94"
+      "bytes": 18089,
+      "sha256": "ea747b2810bbcbe7f7cbb20c4b191008e396c4c99aad8e030aa0ccd284486048"
     },
     {
       "path": "persona/construct_registry.json",
@@ -139,8 +199,8 @@
     },
     {
       "path": "persona/data_guard.py",
-      "bytes": 14574,
-      "sha256": "1f1328deab3d84255ef5ee8fd62e621f58a304f6789a5278c8f484e00e5c7194"
+      "bytes": 15258,
+      "sha256": "d2e2d3aff391b61d68bead57d803f8ddfe5dde121a0f37112f81788cacefb614"
     },
     {
       "path": "persona/decision_evaluation.py",
@@ -158,14 +218,19 @@
       "sha256": "037409112356316ed3a02739c01b8f575ce239439d37737a76eec0d2b44fc2a0"
     },
     {
+      "path": "persona/desktop.py",
+      "bytes": 2582,
+      "sha256": "cfde09ed8f6dc86e548641f00302d4746739b96fa8c37d2098b718f537c1af81"
+    },
+    {
       "path": "persona/diagnostics.py",
       "bytes": 5147,
       "sha256": "2d371b80e304be11c138da71971bdd0840cd0d9265e4d91ec53b4a0792c24d42"
     },
     {
       "path": "persona/engine.py",
-      "bytes": 159780,
-      "sha256": "76f9be37a1fb9155ae8551e15eca794db904cec7dcf8414f0584dec7f69c3348"
+      "bytes": 159496,
+      "sha256": "d99813e494f6a822e827194ac207cc17b99bfa714b9ac66e50b8fdf93e393f79"
     },
     {
       "path": "persona/erasure.py",
@@ -184,8 +249,8 @@
     },
     {
       "path": "persona/execution.py",
-      "bytes": 27716,
-      "sha256": "780b967d098698a3d1c722b39cd9656c9f131f4373198b5dfc8fbf1165d2102f"
+      "bytes": 27389,
+      "sha256": "0ee280d69fc5a34f797c8a36e2224b098e38eb8a0bc2686f0f4059329ab15c4e"
     },
     {
       "path": "persona/experience_learning.py",
@@ -194,8 +259,8 @@
     },
     {
       "path": "persona/expression_drive.py",
-      "bytes": 151614,
-      "sha256": "eab355be6771b858a9b48c31faa8e6b0ce564cc88313e31b44c18dc181a6ca9a"
+      "bytes": 148643,
+      "sha256": "30a06e6153999538f743ff54de7db77b5c1ed5c434ab7b6eab420b9faa40ed67"
     },
     {
       "path": "persona/expression_drive_training.py",
@@ -264,18 +329,18 @@
     },
     {
       "path": "persona/memory_role_changes.py",
-      "bytes": 11018,
-      "sha256": "8be14ea210883270e27dbae59d6a3bcae7cceae423cb7aa7f87385e651294f84"
+      "bytes": 10900,
+      "sha256": "7a2f0032d61be95a3592a54986b94018b1044426896ac9e4bd2ad01cf1ada1b0"
     },
     {
       "path": "persona/motive_generation.py",
-      "bytes": 22431,
-      "sha256": "e078396428733a4cdf928d20ba4ee0b8f9d54ca62b783f8947d5334fa82e9f35"
+      "bytes": 22135,
+      "sha256": "a731b35440f871d9ab307128aee807fca4605917bfc9f5de2069d93e54335aaf"
     },
     {
       "path": "persona/motive_history.py",
-      "bytes": 5206,
-      "sha256": "8a615cc8dfcc44c53ce39b46a99c9ffebbe800348a4038cab7628a00be41a7fa"
+      "bytes": 5122,
+      "sha256": "ca86db4c76103d8e22ae7ccd995c52ce9e13404e8603e595baadd1b1fcd09fa0"
     },
     {
       "path": "persona/notifications.py",
@@ -284,8 +349,8 @@
     },
     {
       "path": "persona/packages.py",
-      "bytes": 16324,
-      "sha256": "c2ee56e1eca08c9c57c66fd15c3a9faaa4b2416c553374972257478ccffc0199"
+      "bytes": 18422,
+      "sha256": "3e60b50840283cd0b018e6372256369a5a6824f5cf5c573db42c95ebe427ee15"
     },
     {
       "path": "persona/people.py",
@@ -324,8 +389,8 @@
     },
     {
       "path": "persona/pmm_event_reasoner.py",
-      "bytes": 13763,
-      "sha256": "9f9ba8d7dbf0119ffefb09c72d8fa60217654aae151181df8d29131122d52a3d"
+      "bytes": 13968,
+      "sha256": "966f78d10839d373587d12e1c0f48a4f710f15c60bd97df165efc4b1b3a8624e"
     },
     {
       "path": "persona/pmm_experiments.py",
@@ -344,8 +409,8 @@
     },
     {
       "path": "persona/pmm_negotiator.py",
-      "bytes": 8843,
-      "sha256": "2d5e1ed19e5c0967396969399e7c6d790de8624ba0317fab5a13fdd2d1f90331"
+      "bytes": 8890,
+      "sha256": "8bb0bf7c0adea741fdbe15fbcd20565f5f7796faf54fe31b8c1cea22c4ec7763"
     },
     {
       "path": "persona/pmm_service.py",
@@ -368,6 +433,11 @@
       "sha256": "c304ff162c82bb67e514fc7d912ca4216e97201789e932e3f5c7fff5060dba9b"
     },
     {
+      "path": "persona/portable.py",
+      "bytes": 3424,
+      "sha256": "dd55405de197af4da4f5f82a02bb8dbc38c6692261c8e3e157608c271fc63f73"
+    },
+    {
       "path": "persona/pragmatics.py",
       "bytes": 17146,
       "sha256": "6c266593e4a0dbccb60f8c085fd603ca047a8daffa9f60bacc5a38e8c97ee390"
@@ -379,8 +449,8 @@
     },
     {
       "path": "persona/prompt_compiler.py",
-      "bytes": 18765,
-      "sha256": "ae2948e08b87cd5fc04a90201ae764061021738dd8e0a2807c0f97524534508d"
+      "bytes": 27016,
+      "sha256": "8a5ad4e4a4478f4f1aff4d8ed33de3937708528fda84dbd28d2990eeedf25c37"
     },
     {
       "path": "persona/provider.py",
@@ -394,8 +464,8 @@
     },
     {
       "path": "persona/qq.py",
-      "bytes": 20044,
-      "sha256": "49802e880de91365dfc0615fa65faedc1859c0bbbca35877734943721067a1cc"
+      "bytes": 19798,
+      "sha256": "65f16f20b667c384bfd9a6af4c59d46e6d70ad8573b13f82e53a65433f4fd6c9"
     },
     {
       "path": "persona/registry.py",
@@ -419,8 +489,8 @@
     },
     {
       "path": "persona/research_operations.py",
-      "bytes": 11721,
-      "sha256": "44ea0de83badedc1319bfbf43a3e7d76bd04fb47243a06dc7cc3ecf13aae7023"
+      "bytes": 11561,
+      "sha256": "46fb5f6d3821baeb3f4ed66073fdcb77c316922eb0262854e544248cb45434c6"
     },
     {
       "path": "persona/role_context.py",
@@ -429,28 +499,28 @@
     },
     {
       "path": "persona/role_development.py",
-      "bytes": 3011,
-      "sha256": "ed86f69eb0465a9d8d7f60f0d4cfa64792598ba9c33aaf6bb6d295190ff8cbb8"
+      "bytes": 2966,
+      "sha256": "4d6d10e408bc3fcadc0e7b5c1553259c72e0bf74b9a436e0214829833601750c"
     },
     {
       "path": "persona/runtime_history.py",
-      "bytes": 5785,
-      "sha256": "3ffc58c4cd26b7516b0b7793308924598fc87ae6aacba8e20e70d1d525a5f0dc"
+      "bytes": 5707,
+      "sha256": "2f87f70df23fb2f767c720831c2e49d00e9c036633c3242970f3ecb2a7b9dd7b"
     },
     {
       "path": "persona/scheduler.py",
-      "bytes": 4041,
-      "sha256": "69205a52a7325aa0d264f5c9616bd8848512a01a03d6d3f8e8ba5499608bd9c5"
+      "bytes": 3972,
+      "sha256": "5a7676f3d7bbb1d83d998df1ccb820776dc8660d69b88447a8f26790371a5f01"
     },
     {
       "path": "persona/server.py",
-      "bytes": 71162,
-      "sha256": "7d8c794abc9eaf1970d44902daf029423a62d9e65c562bd8c02b4c95c0fafe4d"
+      "bytes": 76241,
+      "sha256": "a4ed13449771e8fe44335482ef8a66a09a9f554eaf0c62806c3abefdefd268b2"
     },
     {
       "path": "persona/social.py",
-      "bytes": 35233,
-      "sha256": "4cb483cc63864516aa52a1fe395e47deb77501b4fdf03b416792b7bea52f9493"
+      "bytes": 34856,
+      "sha256": "98e519be37a8c5002304a34772f9471bb96e41df9c7c047f6b750c1520f828d4"
     },
     {
       "path": "persona/social_graph.py",
@@ -459,8 +529,8 @@
     },
     {
       "path": "persona/storage.py",
-      "bytes": 17031,
-      "sha256": "64d81d798e5b875e03307425917efc9cd6fa0de87247aec9702f5be6007178d7"
+      "bytes": 16810,
+      "sha256": "27cad86b206dad854197ffc11424ad4ea11e85cfd9276a6207bbd67b50429eb4"
     },
     {
       "path": "persona/subjects.py",
@@ -509,8 +579,8 @@
     },
     {
       "path": "persona/turn_taking.py",
-      "bytes": 18240,
-      "sha256": "edd444716e68f1116511c395edfd422b592ae1cf4637ac352abeae10b6ddbb4a"
+      "bytes": 18014,
+      "sha256": "62af18f009f1d33aea9bbf764d3bb15e60f0a25432c85f4222089cc2e61084c0"
     },
     {
       "path": "persona/ui3_projection.py",
@@ -528,19 +598,9 @@
       "sha256": "eb0657819a92b53e1df5de46f09068b61bf5ab04295d95b2772e34f770a2938b"
     },
     {
-      "path": "PUBLIC_RELEASE_CHECKS.json",
-      "bytes": 1016,
-      "sha256": "0e0f7243b60dbe1ad4df05fdbeea83a269fe2344644b96a23009bb9a6d4f6ff6"
-    },
-    {
-      "path": "README.md",
-      "bytes": 3563,
-      "sha256": "105b011fa86185545a41e15ed6d5581902f6cbc20a0ae8ed32f0da812376c37e"
-    },
-    {
-      "path": "RELEASE.json",
-      "bytes": 448,
-      "sha256": "f0d48d4504699167656890f50fdb3b46dd5630e093a01146ff6790a882be7cc2"
+      "path": "requirements-desktop.txt",
+      "bytes": 47,
+      "sha256": "de55d29fc879ae0eaa5fb73703e01f09cf00a4958c7f652f48cbf4a9ca7e2f7e"
     },
     {
       "path": "requirements-learning.txt",
@@ -554,8 +614,8 @@
     },
     {
       "path": "run.py",
-      "bytes": 3179,
-      "sha256": "9452e8260847166b008eda0e14264bf167f2455c62fe5d8e1244bb0ca253cc6e"
+      "bytes": 3687,
+      "sha256": "2fbdbf46de9c1843ec6e45d3eaca87998eeb489156e89a7c3db4f1fc2ca6325e"
     },
     {
       "path": "run_pmm_service.py",
@@ -593,11 +653,6 @@
       "sha256": "5d0a033d432aeb5493e155594e9e9bfd200fb503f9efc9e142404958e7c1e9e7"
     },
     {
-      "path": "Start_HuaiAn.cmd",
-      "bytes": 511,
-      "sha256": "a9c1ab16cbbed68ddd760be1ca4e955f0b4b1559cebcc11a6356e07ce5263511"
-    },
-    {
       "path": "start_mac_linux.sh",
       "bytes": 121,
       "sha256": "afddd327d55eeffcd9e38d442672e07f6da1618ae173f4f59d0d85932c547970"
@@ -609,28 +664,63 @@
     },
     {
       "path": "start_pmm_windows.bat",
-      "bytes": 521,
-      "sha256": "c6f10bb6fe84367cf4a153b99421802d5b72073d9814b374c3fc8f18a9c92c81"
+      "bytes": 544,
+      "sha256": "4dd31c2edc22e488bc7ab93be24374e32a0ba3ffd564962d4bed0c75908550fb"
     },
     {
       "path": "start_windows.bat",
-      "bytes": 511,
-      "sha256": "a9c1ab16cbbed68ddd760be1ca4e955f0b4b1559cebcc11a6356e07ce5263511"
+      "bytes": 534,
+      "sha256": "6ed7790aebce9332f5c33871a86b0c0d6c72c29ad12a00a02733f17817f15932"
+    },
+    {
+      "path": "tests/browser_acceptance.py",
+      "bytes": 5881,
+      "sha256": "fe2de8f71b8bf87051eaee80cfb3de2fe37e7881db442a6dc5cb3b89123cc81e"
+    },
+    {
+      "path": "tests/offline_turn_probe.py",
+      "bytes": 4659,
+      "sha256": "fc959004019f7f9b77006787eeeab545ae7d0bd411aa208fac0011003ce969e0"
     },
     {
       "path": "tests/test_connection_roles_20261125.js",
-      "bytes": 3404,
-      "sha256": "ae338aa1fbb9c3a0a3e29361884015f946372a337a04f0d3e570fc8d204722b1"
+      "bytes": 5145,
+      "sha256": "cdb10a6904971dd6e202736230b52e2af12e65a169edfc772fc1a11d172d9676"
     },
     {
       "path": "tests/test_connection_roles_20261125.py",
-      "bytes": 5045,
-      "sha256": "d40b78eded71c38357cf9689ff10864f09c2947a0e106be664b6d407f46884e3"
+      "bytes": 5096,
+      "sha256": "178b5183bcfee36fc6189ffe18e1a3fe3f5420bd8f71c460bac7a3a8f64ee0e0"
+    },
+    {
+      "path": "tests/test_portable.py",
+      "bytes": 9725,
+      "sha256": "06783f9648c364f98ada00e0f49e23bb34e7a8c387043bb7e6eb895eabb8cf90"
+    },
+    {
+      "path": "tests/test_veranda_runtime.py",
+      "bytes": 12418,
+      "sha256": "400f7b9cd1f7352b1e3e3e4a644f9eb9d52f23556af303172f1c8898a52ba9b0"
+    },
+    {
+      "path": "tests/veranda_check.py",
+      "bytes": 2617,
+      "sha256": "69c4dc359ce02219c9160b6b613af4dd1e4a1e0473c605591c48097fa6d6c424"
+    },
+    {
+      "path": "tests/veranda_dom.js",
+      "bytes": 11092,
+      "sha256": "8218a41907d64b76bdb70b146988161a6f6fdcbceb9d29309338945b6d1d63b9"
+    },
+    {
+      "path": "ui-shell/README.md",
+      "bytes": 778,
+      "sha256": "89eaffcb902c83380af91ee1e48578bd283a3391ba32e48112ff987130bd3531"
     },
     {
       "path": "ui-shell/index.html",
-      "bytes": 67169,
-      "sha256": "6cc1ca309f7a826283a7192f3d994a7dda94fb14aa067411a4a6b6bbdcff91dd"
+      "bytes": 70675,
+      "sha256": "6debb5341490373e47babda7cbb6b95759f9c149d4940f25955936ab5c8a36c3"
     },
     {
       "path": "ui-shell/public/assets/character/dev_character_avatar.png",
@@ -688,11 +778,6 @@
       "sha256": "02c8838bd940956b52e7417609690d19bdeb421c4cc1f6dd1dc33ded0d9d1d6d"
     },
     {
-      "path": "ui-shell/README.md",
-      "bytes": 627,
-      "sha256": "1d7cf0fad2d02902dd281c99633dc4d041c41b6a59480059a0cf5b0ab4b51f84"
-    },
-    {
       "path": "ui-shell/src/adapters/ConnectionAdapter.js",
       "bytes": 14986,
       "sha256": "fda5cdcddeb11ff51a17d1e511eb57a32f366c261a314800f3a03db818ac25cb"
@@ -703,29 +788,49 @@
       "sha256": "a3e0997ecdb97ef478ff4d691b5bbb7e0ea964dc62a0a426a6ffe9bda30f1369"
     },
     {
-      "path": "ui-shell/src/adapters/mockFallbackData.js",
-      "bytes": 785,
-      "sha256": "715c251d38f30bffb2d077a4cce660b41dbc94cf491ad46f472a95fcfb25d79f"
-    },
-    {
       "path": "ui-shell/src/adapters/ModelAdapter.js",
       "bytes": 11284,
       "sha256": "7334ec692e40d449b23c7d8269a69fb85491af4c19749cd6f7f7b3f72e7770e8"
     },
     {
       "path": "ui-shell/src/adapters/PMMAdapter.js",
-      "bytes": 66381,
-      "sha256": "1550b3b2f3de49f14324e6da1cfeeee12c76c93f8ac7b0b46f2b5c54b742aeb5"
+      "bytes": 67148,
+      "sha256": "d6b66d3819cebb3fa9c0603a3f8c046776f978653e0c250c87a5db223812ba1f"
+    },
+    {
+      "path": "ui-shell/src/adapters/mockFallbackData.js",
+      "bytes": 785,
+      "sha256": "715c251d38f30bffb2d077a4cce660b41dbc94cf491ad46f472a95fcfb25d79f"
+    },
+    {
+      "path": "ui-shell/src/app/arrival.js",
+      "bytes": 9621,
+      "sha256": "b253052e66f03019b4875e69477019302f5f21ac09b9185f4e36f6ac67a3aa2e"
+    },
+    {
+      "path": "ui-shell/src/app/companion.js",
+      "bytes": 6928,
+      "sha256": "16b1cbd528f68229f7e6368e7961fa9a7511060d58a98e62ad189259cd153ffb"
     },
     {
       "path": "ui-shell/src/app/phase20Controller.js",
-      "bytes": 271275,
-      "sha256": "33e99558678d4adbdd658d30f3e4abfcd1cb1344bcc4bb90a541f65c74200279"
+      "bytes": 276831,
+      "sha256": "933eda65da34e639dd0bcd068b5d7859a765dfda4afd3ac80d3efca957788280"
+    },
+    {
+      "path": "ui-shell/src/app/veranda.js",
+      "bytes": 13152,
+      "sha256": "1a5856fec68ce09669b7582f063cef4d42d61e1375ecf5803a5bee74b4f37db0"
     },
     {
       "path": "ui-shell/src/contracts/DataEnvelope.js",
       "bytes": 7799,
       "sha256": "0fe16058627575a9bc081c769f2fa7cc41bbf67e520ed4eff2a24225cd03ca0a"
+    },
+    {
+      "path": "ui-shell/src/styles/arrival.css",
+      "bytes": 6678,
+      "sha256": "6ded1cb7a977ef248971b0f066a30be18e7c1b0dc25b6b86beae3f5a263c7815"
     },
     {
       "path": "ui-shell/src/styles/developer-theme.css",
@@ -753,19 +858,9 @@
       "sha256": "37934fe02f7c0dc270b884bc836c9ca62868c9039eb6227dc508c4f215dd3319"
     },
     {
-      "path": "ui-shell/src/visualizations/connection-settings.css",
-      "bytes": 3229,
-      "sha256": "ce73562da9069115c97c17c1e52ff565b1fabec7eb2f43a33d75e0b83584ac45"
-    },
-    {
-      "path": "ui-shell/src/visualizations/dev-workbench.css",
-      "bytes": 18743,
-      "sha256": "9f9afef6a242a2df7850b665b37d93d5cc7da55876c58d487b679440452b0d2b"
-    },
-    {
-      "path": "ui-shell/src/visualizations/DeveloperViews.js",
-      "bytes": 32624,
-      "sha256": "0901e969faa80f307688d6418a6f2cd942e7757bb2e0dcb6e64119b743f46590"
+      "path": "ui-shell/src/styles/veranda.css",
+      "bytes": 36263,
+      "sha256": "be709ebce8b2cd2d9d0060ec06bfd44e9ce3211b926c8c04d6e0ce9183b42c4e"
     },
     {
       "path": "ui-shell/src/visualizations/DevViz.js",
@@ -773,29 +868,24 @@
       "sha256": "062ad062181bf8700ca4108f2c937ada419255ef2e2b00b603daf3cac6df4988"
     },
     {
-      "path": "ui-shell/src/visualizations/DisplayText.js",
-      "bytes": 7162,
-      "sha256": "61f32873c64fb1723ca8aa824ff9817d849846d3071bed563d4196b9354725a7"
+      "path": "ui-shell/src/visualizations/DeveloperViews.js",
+      "bytes": 32414,
+      "sha256": "0b3311bff1ae90de7defc083a90c99fd09e94bfcd1800f3122a5fd26f8f73303"
     },
     {
-      "path": "ui-shell/src/visualizations/drive-view.css",
-      "bytes": 4042,
-      "sha256": "a589a0a707c706cc7f58b284b079563869de6ddd07fc169e028daa838ff5921f"
+      "path": "ui-shell/src/visualizations/DisplayText.js",
+      "bytes": 7106,
+      "sha256": "df97492a95d5b2fb4872d8f493bbdaefd4376e4f85c5e62039446aede247e5da"
     },
     {
       "path": "ui-shell/src/visualizations/DriveView.js",
-      "bytes": 20109,
-      "sha256": "9a488834377742fad887e112ca3e66d6a9b2344c0c14ba4a1e508f32ffdc8f98"
-    },
-    {
-      "path": "ui-shell/src/visualizations/emotion-view.css",
-      "bytes": 8322,
-      "sha256": "50635c2b16f38bb01a6d050db5e9583b39189b637c2081aeefd44ed9c8b68c41"
+      "bytes": 19989,
+      "sha256": "7b177e4dc90678473d6c064fedd7444d57282903deb62d5053c3442ea6b46e57"
     },
     {
       "path": "ui-shell/src/visualizations/EmotionView.js",
-      "bytes": 19769,
-      "sha256": "19c83fedfefce82d75b08f855e4ff4513268bf2e7b0567a8094e7ad41713b315"
+      "bytes": 19606,
+      "sha256": "e446027cf5e837fa9ef527b4c123738739ef225d547c5f11169f5555fbf0cb5a"
     },
     {
       "path": "ui-shell/src/visualizations/GraphViewport.js",
@@ -803,29 +893,19 @@
       "sha256": "9808b426288b6471196867215d4f085746afda1ab1ff97fbdd0267cd8e2a39cc"
     },
     {
-      "path": "ui-shell/src/visualizations/life-views.css",
-      "bytes": 10688,
-      "sha256": "a02660a84fe51cfb16e912642b9e52ba2a596ed2913220f371a0bb68d2977ade"
-    },
-    {
       "path": "ui-shell/src/visualizations/LifeViews.js",
-      "bytes": 24296,
-      "sha256": "5ff3363236fa875d536ded89bac640c14f0de217bdae347530dbc73259beece9"
-    },
-    {
-      "path": "ui-shell/src/visualizations/memory-graph.css",
-      "bytes": 4310,
-      "sha256": "2037fcb147297c06627c6fa0948bd84b0a47a603861f7687f7a2f5c15a37aa16"
+      "bytes": 24236,
+      "sha256": "2037e1173b904b2917e198f7758182fd13f6159b5da44fccfdab54249bb025a4"
     },
     {
       "path": "ui-shell/src/visualizations/MemoryGraphView.js",
-      "bytes": 21212,
-      "sha256": "ed7f99cdfe927e179a6a549691cc2457ebbe22a2802e7069fd5508ab484b0df1"
+      "bytes": 21041,
+      "sha256": "a7b43b983d8e09c4241ed9f2ca14628907b18b6b3f61f056cf09da6874a1c9ca"
     },
     {
       "path": "ui-shell/src/visualizations/ModelSettings.js",
-      "bytes": 11990,
-      "sha256": "7b3816a99b2eaddc0a082aa94db3ccd224b55c569b0e6f21ce3134de0c88f5a2"
+      "bytes": 11889,
+      "sha256": "a12559aedd546b0d07ee584028e35084d7038c7d1a91f67a359271f4d7e910d0"
     },
     {
       "path": "ui-shell/src/visualizations/NotificationView.js",
@@ -834,13 +914,13 @@
     },
     {
       "path": "ui-shell/src/visualizations/ParlorView.js",
-      "bytes": 9085,
-      "sha256": "4945c5f167ee16fa043e043e4061622e38ca54803f0c8337063664c821c2f6c0"
+      "bytes": 11662,
+      "sha256": "d47738a4681cd6b0cf15649863357e175e5c5255a2091eea422fcf7e143a6d05"
     },
     {
-      "path": "ui-shell/src/visualizations/persona-view.css",
-      "bytes": 8450,
-      "sha256": "2bf9e0c3235f495cf1914483faea91a02860b112c4b48eb2d9fd0691de3f0ba0"
+      "path": "ui-shell/src/visualizations/PersonaManager.js",
+      "bytes": 7788,
+      "sha256": "9003565f4c08f38e60d00000edfacf266930b34e88678b0f780096e77befd468"
     },
     {
       "path": "ui-shell/src/visualizations/PersonalityView.js",
@@ -848,39 +928,29 @@
       "sha256": "98f837a6eca624f5b52bba47fd9ed4d825a0258c256f77467da942f6663c077d"
     },
     {
-      "path": "ui-shell/src/visualizations/PersonaManager.js",
-      "bytes": 8638,
-      "sha256": "e62fbc1eab6c2d1daac613f2df0b4e95d5a1a6891bcf7609ec50858221c81291"
-    },
-    {
       "path": "ui-shell/src/visualizations/PmmFlow.js",
-      "bytes": 20560,
-      "sha256": "b6032eb5649ebd0b87c692ef8ef7772226ab9260e3619aa324fbda6f5e47a687"
-    },
-    {
-      "path": "ui-shell/src/visualizations/psych-viz.css",
-      "bytes": 4571,
-      "sha256": "296c0ecb870ae8d911eb45f09eb795ef0a564c637c17b0c57bf6c2cb2b238ba2"
+      "bytes": 20458,
+      "sha256": "bbbb09d3054cf8ca65de3542662a71f070bcf2d98638a314dccf52700ffab8a0"
     },
     {
       "path": "ui-shell/src/visualizations/PsychViz.js",
-      "bytes": 9268,
-      "sha256": "722acc1dcbd1a5c667f7165d8e9fdcc121b2d1a6dd5fec2445962c5005c6f33d"
+      "bytes": 9148,
+      "sha256": "2d3bfdb07e03e54be181e9caf5d2f071263bb54c1e4ba79def3aad0d2ea555e8"
     },
     {
       "path": "ui-shell/src/visualizations/ReasoningView.js",
-      "bytes": 6145,
-      "sha256": "6fc9f55aeb1d1c819a0ef027e66437df4fa4b2946ade4644da1498f6b2312440"
+      "bytes": 6095,
+      "sha256": "1eefb85f1f8cedc0464d97bd13e3a92a66d916aa7f9950e48ec14221eb19c3e1"
     },
     {
       "path": "ui-shell/src/visualizations/RelationView.js",
-      "bytes": 15549,
-      "sha256": "321478ce1717d71cabc903fc21eb39ff6734812796126c080872540945dd1b67"
+      "bytes": 15434,
+      "sha256": "048586627f7052f5939acbf8b9d04c28ea5a3aec615d14ae45815837e1523987"
     },
     {
       "path": "ui-shell/src/visualizations/ResearchView.js",
-      "bytes": 12432,
-      "sha256": "4ab964e6fc9c8b70d827ffc21a0c7f10b4b86139115cd771f8ae2a38b0d428cc"
+      "bytes": 12313,
+      "sha256": "46eb5f9f1c76ad83dd1ecd45df307f1b443deeaa5e15f18970f7005c9ef84fa8"
     },
     {
       "path": "ui-shell/src/visualizations/SampleView.js",
@@ -889,18 +959,58 @@
     },
     {
       "path": "ui-shell/src/visualizations/SchedulerView.js",
-      "bytes": 6560,
-      "sha256": "fe77910fbb135f99502511a19550abfa090aef4b5adbda9f465ad32ff54ad104"
+      "bytes": 6504,
+      "sha256": "f0eed30ddeab8603572c91e0c58cc8f6a0226f9fc43a60b30656795f592a08e3"
     },
     {
       "path": "ui-shell/src/visualizations/TokenView.js",
-      "bytes": 6237,
-      "sha256": "3b693a0b7e3811860cf194c532f8245e30d74c38f516c92bf1e561b714182ea0"
+      "bytes": 6174,
+      "sha256": "476de010d1c06bf946f919240222e57b7f29ee84caaf5fad96dcbaa042c936f4"
+    },
+    {
+      "path": "ui-shell/src/visualizations/connection-settings.css",
+      "bytes": 3224,
+      "sha256": "09d066810669c573c6dc929957a2b1f3646c351ef4248324d92851b44e69ab66"
+    },
+    {
+      "path": "ui-shell/src/visualizations/dev-workbench.css",
+      "bytes": 18733,
+      "sha256": "e6ac2354af549bffa1814f5777758421b91cbc4a32bf23cf035914498c8b697f"
+    },
+    {
+      "path": "ui-shell/src/visualizations/drive-view.css",
+      "bytes": 4042,
+      "sha256": "a589a0a707c706cc7f58b284b079563869de6ddd07fc169e028daa838ff5921f"
+    },
+    {
+      "path": "ui-shell/src/visualizations/emotion-view.css",
+      "bytes": 8322,
+      "sha256": "50635c2b16f38bb01a6d050db5e9583b39189b637c2081aeefd44ed9c8b68c41"
+    },
+    {
+      "path": "ui-shell/src/visualizations/life-views.css",
+      "bytes": 10688,
+      "sha256": "a02660a84fe51cfb16e912642b9e52ba2a596ed2913220f371a0bb68d2977ade"
+    },
+    {
+      "path": "ui-shell/src/visualizations/memory-graph.css",
+      "bytes": 4310,
+      "sha256": "2037fcb147297c06627c6fa0948bd84b0a47a603861f7687f7a2f5c15a37aa16"
+    },
+    {
+      "path": "ui-shell/src/visualizations/persona-view.css",
+      "bytes": 8450,
+      "sha256": "2bf9e0c3235f495cf1914483faea91a02860b112c4b48eb2d9fd0691de3f0ba0"
+    },
+    {
+      "path": "ui-shell/src/visualizations/psych-viz.css",
+      "bytes": 4571,
+      "sha256": "296c0ecb870ae8d911eb45f09eb795ef0a564c637c17b0c57bf6c2cb2b238ba2"
     },
     {
       "path": "web/app.js",
-      "bytes": 340483,
-      "sha256": "df6c567ab8a72904bf4a9fc671385aee6b264d4d78b379bfa8f3d32b9cbd7447"
+      "bytes": 338384,
+      "sha256": "d239dc54f3588a6ff9a51490bb75061bef1a805c01a8f54a71229c6899995e99"
     },
     {
       "path": "web/favicon.svg",
@@ -914,8 +1024,13 @@
     },
     {
       "path": "web/style.css",
-      "bytes": 57769,
-      "sha256": "a4a0e01a577a9306774457a14c5d2b3a6df8a582fc7fcf48f086345e7b8826e2"
+      "bytes": 57768,
+      "sha256": "e422927f814ab2d3adab84d206cab31fae10671348cc2e729fb13f62fa06cb87"
+    },
+    {
+      "path": "新版使用说明.md",
+      "bytes": 2736,
+      "sha256": "2da1d17c4f89bfcfa0f1557d742731316e96015088a6d5956a6a9b49ab254eaf"
     }
   ]
 }
